@@ -11,6 +11,7 @@ import type {
   ImportTemplate,
   ImportTemplateCreate,
   TemplateValidation,
+  FieldCoverage,
   PreviewRowResult,
   ReviewComment,
   TemplateVersion,
@@ -36,6 +37,7 @@ export const useTemplates = () => {
   const comments = ref<ReviewComment[]>([])
   const compareResult = ref<VersionCompare | null>(null)
   const preview = ref<PreviewRowResult | null>(null)
+  const coverage = ref<FieldCoverage | null>(null)
   const loading = ref(false)
   const detailLoading = ref(false)
   const error = ref('')
@@ -323,6 +325,18 @@ export const useTemplates = () => {
     }
   }
 
+  const handleCoverage = async () => {
+    const id = workspaceId()
+    if (!id || !template.value || !version.value) return null
+    try {
+      coverage.value = await templatesApi.coverage(id, template.value.id, version.value.id)
+      return coverage.value
+    } catch (err) {
+      reportMutation(err, 'Не удалось построить отчёт покрытия')
+      return null
+    }
+  }
+
   const handlePreviewRow = async (row: Record<string, string>, ruleId?: string) => {
     const id = workspaceId()
     if (!id || !template.value || !version.value) return null
@@ -388,6 +402,7 @@ export const useTemplates = () => {
     comments,
     compareResult,
     preview,
+    coverage,
     loading,
     detailLoading,
     error,
@@ -407,6 +422,7 @@ export const useTemplates = () => {
     handleCreateVersion,
     handleFetchComments,
     handleAddComment,
+    handleCoverage,
     handlePreviewRow,
     handleCompare,
     handleArchive,

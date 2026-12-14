@@ -85,6 +85,7 @@
         />
         <TemplateValidationPanel :validation="validation" />
         <TemplatePreviewPanel :columns="columns" :result="preview" :loading="previewLoading" @preview="runPreview" />
+        <TemplateCoveragePanel :report="coverage" :loading="coverageLoading" @load="loadCoverage" />
         <TemplateLifecyclePanel
           :note-value="version.note"
           :editable="canEdit && editable"
@@ -112,6 +113,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import PageErrorState from '@/components/common/PageErrorState.vue'
+import TemplateCoveragePanel from '@/components/templates/TemplateCoveragePanel.vue'
 import TemplateLifecyclePanel from '@/components/templates/TemplateLifecyclePanel.vue'
 import TemplatePreviewPanel from '@/components/templates/TemplatePreviewPanel.vue'
 import TemplateRulesEditor from '@/components/templates/TemplateRulesEditor.vue'
@@ -138,6 +140,7 @@ const {
   comments,
   compareResult,
   preview,
+  coverage,
   detailLoading,
   detailError,
   fieldErrors,
@@ -155,6 +158,7 @@ const {
   handleCompare,
   handleArchive,
   handlePreviewRow,
+  handleCoverage,
 } = useTemplates()
 
 const rules = ref<RuleDraft[]>([])
@@ -163,6 +167,7 @@ const saving = ref(false)
 const validating = ref(false)
 const noteLoading = ref(false)
 const previewLoading = ref(false)
+const coverageLoading = ref(false)
 const templateId = computed(() => String(route.params.templateId ?? ''))
 const canEdit = computed(() => workspaceStore.canManageSources)
 const canPublish = computed(() => workspaceStore.isWorkspaceAdmin)
@@ -210,6 +215,7 @@ const loadColumns = async () => {
 const load = async () => {
   await handleFetchTemplate(templateId.value)
   await loadColumns()
+  if (version.value) await handleCoverage()
 }
 
 const selectVersion = async (versionId: string) => {
@@ -253,6 +259,15 @@ const addComment = async (body: string) => {
 
 const compare = async (left: string, right: string) => {
   await handleCompare(left, right)
+}
+
+const loadCoverage = async () => {
+  coverageLoading.value = true
+  try {
+    await handleCoverage()
+  } finally {
+    coverageLoading.value = false
+  }
 }
 
 const runPreview = async (row: Record<string, string>) => {
