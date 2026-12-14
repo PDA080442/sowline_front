@@ -21,10 +21,22 @@
               <tr v-for="kind in NOTIFICATION_KINDS" :key="kind">
                 <td>{{ getNotificationKindLabel(kind) }}</td>
                 <td>
-                  <v-checkbox v-model="preferences.kinds[kind].email" hide-details density="compact" :aria-label="`Email для ${getNotificationKindLabel(kind)}`" />
+                  <v-checkbox
+                    :model-value="channel(kind).email"
+                    hide-details
+                    density="compact"
+                    :aria-label="`Email для ${getNotificationKindLabel(kind)}`"
+                    @update:model-value="channel(kind).email = Boolean($event)"
+                  />
                 </td>
                 <td>
-                  <v-checkbox v-model="preferences.kinds[kind].in_app" hide-details density="compact" :aria-label="`В приложении для ${getNotificationKindLabel(kind)}`" />
+                  <v-checkbox
+                    :model-value="channel(kind).in_app"
+                    hide-details
+                    density="compact"
+                    :aria-label="`В приложении для ${getNotificationKindLabel(kind)}`"
+                    @update:model-value="channel(kind).in_app = Boolean($event)"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -46,6 +58,8 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import { NOTIFICATION_KINDS, getNotificationKindLabel } from '@/models/notifications'
 
 const { showSuccess, showError } = useAppNotify()
+const channel = (kind: string) =>
+  preferences.value?.kinds[kind] ?? { email: true, in_app: true }
 const { preferences, error, loadPreferences, savePreferences } = useNotifications()
 const saving = ref(false)
 
