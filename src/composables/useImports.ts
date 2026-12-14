@@ -5,7 +5,15 @@ import { isApiRequestError } from '@/api/client'
 import { useImportsApi } from '@/composables/Requests'
 import { useAppNotify } from '@/composables/useAppNotify'
 import { useWorkspaceStore } from '@/stores/workspace'
-import type { ImportJob, ImportJobCreate, ImportRow, ImportValidationError, PublishPlanItem, PublishStrategy } from '@/types'
+import type {
+  ImportJob,
+  ImportJobCreate,
+  ImportJobProgress,
+  ImportRow,
+  ImportValidationError,
+  PublishPlanItem,
+  PublishStrategy,
+} from '@/types'
 import { applyApiError } from '@/utils/apiErrors'
 
 export const useImports = () => {
@@ -19,6 +27,7 @@ export const useImports = () => {
   const rows = ref<ImportRow[]>([])
   const plan = ref<PublishPlanItem[]>([])
   const errors = ref<ImportValidationError[]>([])
+  const progress = ref<ImportJobProgress | null>(null)
   const loading = ref(false)
   const detailLoading = ref(false)
   const error = ref('')
@@ -114,6 +123,27 @@ export const useImports = () => {
     }
   }
 
+  const handleFetchProgress = async (jobId: string) => {
+    const id = workspaceId()
+    if (!id) return null
+    progress.value = await importsApi.getProgress(id, jobId)
+    return progress.value
+  }
+
+  const handleCancel = async (jobId: string) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const cancelled = await importsApi.cancelJob(id, jobId)
+      job.value = cancelled
+      showSuccess('Прогон отменён')
+      return cancelled
+    } catch (err) {
+      report(err, 'Не удалось отменить прогон')
+      return null
+    }
+  }
+
   const handlePublish = async (jobId: string, strategy: PublishStrategy, sandboxProjectKey = '') => {
     const id = workspaceId()
     if (!id) return null
@@ -149,6 +179,7 @@ export const useImports = () => {
     rows,
     plan,
     errors,
+    progress,
     loading,
     detailLoading,
     error,
@@ -156,6 +187,8 @@ export const useImports = () => {
     handleFetchJobs,
     handleCreateDryRun,
     handleFetchJob,
+    handleFetchProgress,
+    handleCancel,
     handlePublish,
     handleRerun,
   }

@@ -4,6 +4,7 @@ import type {
   ImportJobCreate,
   ImportRow,
   ImportValidationError,
+  ImportJobProgress,
   PublishPlanItem,
   PublishStrategy,
 } from '@/types'
@@ -26,6 +27,12 @@ export function useImportsApi() {
       api.post<ImportJob>(`${jobs(workspaceId)}/`, body),
 
     getJob: (workspaceId: ApiUuid, jobId: ApiUuid) => api.get<ImportJob>(`${jobs(workspaceId, jobId)}/`),
+
+    getProgress: (workspaceId: ApiUuid, jobId: ApiUuid) =>
+      api.get<ImportJobProgress>(`${jobs(workspaceId, jobId)}/progress/`),
+
+    cancelJob: (workspaceId: ApiUuid, jobId: ApiUuid) =>
+      api.post<ImportJob>(`${jobs(workspaceId, jobId)}/cancel/`),
 
     listRows: (workspaceId: ApiUuid, jobId: ApiUuid) =>
       api.get<ImportRow[]>(`${jobs(workspaceId, jobId)}/rows/`),
