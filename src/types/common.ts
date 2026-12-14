@@ -23,6 +23,7 @@ export type ApiErrorCode =
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'SYNC_IN_PROGRESS'
+  | 'PARSE_IN_PROGRESS'
 
 export type FieldErrors = Record<string, string[]>
 
