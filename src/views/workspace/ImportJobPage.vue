@@ -9,6 +9,10 @@
           <div>
             <h1>{{ getImportLabel(job.kind) }}</h1>
             <p>{{ getStageLabel(job.stage) }} · {{ formatSourceDateTime(job.created_at) }}</p>
+            <p v-if="job.source_job_id">
+              Повтор запуска
+              <router-link :to="`/workspace/imports/${job.source_job_id}`">исходного прогона</router-link>
+            </p>
           </div>
           <div class="import-job__actions">
             <ImportStatusBadge :status="job.status" />
@@ -43,9 +47,22 @@
 
         <section aria-labelledby="plan-title">
           <h2 id="plan-title">Будущий backlog</h2>
+          <div v-if="canEdit && failedIds.length" class="import-job__actions">
+            <v-btn variant="outlined" class="text-none" :disabled="selectedIds.length === 0" :loading="rerunning" @click="rerunSelected">
+              Повторить выбранные ({{ selectedIds.length }})
+            </v-btn>
+          </div>
           <p v-if="planTree.length === 0">План появится, когда предпросмотр закончит разбор строк.</p>
           <ul v-else class="import-job__tree">
             <li v-for="node in flatPlan" :key="node.id" :style="{ paddingLeft: `${node.depth * 20}px` }">
+              <v-checkbox
+                v-if="canEdit && (node.status === 'failed' || node.last_error)"
+                :model-value="selectedIds.includes(node.id)"
+                density="compact"
+                hide-details
+                :aria-label="`Выбрать строку ${node.row_index}`"
+                @update:model-value="toggleSelected(node.id)"
+              />
               <ImportStatusBadge :status="node.action" />
               <strong>{{ node.issue_type_name || 'Задача' }}</strong>
               <span>{{ node.local_key || `строка ${node.row_index}` }}</span>
@@ -143,6 +160,7 @@ const severity = ref('')
 const restarting = ref(false)
 const publishing = ref(false)
 const rerunning = ref(false)
+const selectedIds = ref<string[]>([])
 const jiraBaseUrl = ref('')
 const cancelling = ref(false)
 const diffLoading = ref(false)
@@ -151,6 +169,7 @@ const canEdit = computed(() => workspaceStore.canManageSources)
 const planTree = computed(() => buildPlanTree(plan.value))
 const flatPlan = computed(() => flattenPlan(planTree.value))
 const visibleErrors = computed(() => filterErrors(errors.value, severity.value))
+const failedIds = computed(() => plan.value.filter((item) => item.status === 'failed' || item.last_error).map((item) => item.id))
 let timer: ReturnType<typeof setInterval> | null = null
 
 const stop = () => {
@@ -205,6 +224,23 @@ const publish = async (strategy: PublishStrategy, sandboxProjectKey = '') => {
     if (published) router.push(`/workspace/imports/${published.id}`)
   } finally {
     publishing.value = false
+  }
+}
+
+const toggleSelected = (id: string) => {
+  selectedIds.value = selectedIds.value.includes(id)
+    ? selectedIds.value.filter((item) => item !== id)
+    : [...selectedIds.value, id]
+}
+
+const rerunSelected = async () => {
+  if (selectedIds.value.length === 0) return
+  rerunning.value = true
+  try {
+    const created = await handleRerun(jobId.value, { plan_item_ids: selectedIds.value })
+    if (created) router.push(`/workspace/imports/${created.id}`)
+  } finally {
+    rerunning.value = false
   }
 }
 
