@@ -84,6 +84,7 @@
           :errors="fieldErrors"
         />
         <TemplateValidationPanel :validation="validation" />
+        <TemplatePreviewPanel :columns="columns" :result="preview" :loading="previewLoading" @preview="runPreview" />
         <TemplateLifecyclePanel
           :note-value="version.note"
           :editable="canEdit && editable"
@@ -112,6 +113,7 @@ import { useRoute } from 'vue-router'
 
 import PageErrorState from '@/components/common/PageErrorState.vue'
 import TemplateLifecyclePanel from '@/components/templates/TemplateLifecyclePanel.vue'
+import TemplatePreviewPanel from '@/components/templates/TemplatePreviewPanel.vue'
 import TemplateRulesEditor from '@/components/templates/TemplateRulesEditor.vue'
 import TemplateStatusBadge from '@/components/templates/TemplateStatusBadge.vue'
 import TemplatesSkeleton from '@/components/templates/TemplatesSkeleton.vue'
@@ -135,6 +137,7 @@ const {
   validation,
   comments,
   compareResult,
+  preview,
   detailLoading,
   detailError,
   fieldErrors,
@@ -151,6 +154,7 @@ const {
   handleAddComment,
   handleCompare,
   handleArchive,
+  handlePreviewRow,
 } = useTemplates()
 
 const rules = ref<RuleDraft[]>([])
@@ -158,6 +162,7 @@ const columns = ref<string[]>([])
 const saving = ref(false)
 const validating = ref(false)
 const noteLoading = ref(false)
+const previewLoading = ref(false)
 const templateId = computed(() => String(route.params.templateId ?? ''))
 const canEdit = computed(() => workspaceStore.canManageSources)
 const canPublish = computed(() => workspaceStore.isWorkspaceAdmin)
@@ -248,6 +253,15 @@ const addComment = async (body: string) => {
 
 const compare = async (left: string, right: string) => {
   await handleCompare(left, right)
+}
+
+const runPreview = async (row: Record<string, string>) => {
+  previewLoading.value = true
+  try {
+    await handlePreviewRow(row)
+  } finally {
+    previewLoading.value = false
+  }
 }
 
 const validate = async () => {

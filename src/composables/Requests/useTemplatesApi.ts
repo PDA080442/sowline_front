@@ -6,6 +6,7 @@ import type {
   ImportTemplateUpdate,
   ReviewComment,
   RuleWrite,
+  PreviewRowResult,
   TemplateValidation,
   TemplateVersion,
   TemplateVersionSummary,
@@ -97,6 +98,13 @@ export function useTemplatesApi() {
 
     validateVersion: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
       api.post<TemplateValidation>(`${version(workspaceId, templateId, versionId)}/validate/`),
+
+    previewRow: (
+      workspaceId: ApiUuid,
+      templateId: ApiUuid,
+      versionId: ApiUuid,
+      body: { row: Record<string, string>; rule_id?: string },
+    ) => api.post<PreviewRowResult>(`${version(workspaceId, templateId, versionId)}/preview-row/`, body),
 
     publishVersion: (
       workspaceId: ApiUuid,
