@@ -81,6 +81,9 @@
           </div>
         </div>
 
+        <p v-if="lockedById" class="template-builder__note" role="status">
+          Шаблон редактирует другой участник ({{ lockedById }}). Сохранение недоступно, пока блокировка не снята.
+        </p>
         <p v-if="!editable" class="template-builder__note">
           Эту версию нельзя менять. Сохранённые правила показаны только для чтения.
         </p>
@@ -96,7 +99,7 @@
           v-model:rules="rules"
           :issue-types="hints?.issue_types ?? []"
           :columns="columns"
-          :editable="canEdit && editable"
+          :editable="canEdit && editable && !lockedById"
           :errors="fieldErrors"
         />
         <TemplateValidationPanel :validation="validation" />
@@ -117,7 +120,7 @@
         </v-dialog>
         <TemplateLifecyclePanel
           :note-value="version.note"
-          :editable="canEdit && editable"
+          :editable="canEdit && editable && !lockedById"
           :can-edit="canEdit"
           :can-publish="canPublish"
           :status="version.status"
@@ -132,6 +135,7 @@
           @comment="addComment"
           @compare="compare"
         />
+        <DiscussionPanel :comments="discussion" :can-edit="canEdit" :error="discussionError" @send="sendDiscussion" />
       </template>
     </div>
   </AppLayout>
@@ -142,6 +146,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import PageErrorState from '@/components/common/PageErrorState.vue'
+import DiscussionPanel from '@/components/common/DiscussionPanel.vue'
 import TemplateCoveragePanel from '@/components/templates/TemplateCoveragePanel.vue'
 import TemplateLifecyclePanel from '@/components/templates/TemplateLifecyclePanel.vue'
 import TemplateMigrationPanel from '@/components/templates/TemplateMigrationPanel.vue'
@@ -150,6 +155,7 @@ import TemplateRulesEditor from '@/components/templates/TemplateRulesEditor.vue'
 import TemplateStatusBadge from '@/components/templates/TemplateStatusBadge.vue'
 import TemplatesSkeleton from '@/components/templates/TemplatesSkeleton.vue'
 import TemplateValidationPanel from '@/components/templates/TemplateValidationPanel.vue'
+import { useDiscussion, useEditLock } from '@/composables/useCollaboration'
 import { useSourcesApi } from '@/composables/Requests'
 import { useTemplates } from '@/composables/useTemplates'
 import { useWorkspace } from '@/composables/useWorkspace'
@@ -206,6 +212,8 @@ const coverageLoading = ref(false)
 const migrationLoading = ref(false)
 const confirmMigration = ref(false)
 const templateId = computed(() => String(route.params.templateId ?? ''))
+const { comments: discussion, error: discussionError, load: loadDiscussion, add: addDiscussion } = useDiscussion('template', () => templateId.value)
+const { lockedById, acquire: acquireLock } = useEditLock('template', () => templateId.value)
 const canEdit = computed(() => workspaceStore.canManageSources)
 const canPublish = computed(() => workspaceStore.isWorkspaceAdmin)
 const editable = computed(() => (version.value ? isDraftStatus(version.value.status) : false))
@@ -358,10 +366,14 @@ const validate = async () => {
   }
 }
 
+const sendDiscussion = (body: string) => addDiscussion(body)
+
 onMounted(async () => {
   if (workspaceStore.workspaces.length === 0) await handleFetchWorkspaces()
   await workspaceStore.resolveCurrentRole()
   await load()
+  await acquireLock()
+  await loadDiscussion()
 })
 </script>
 
