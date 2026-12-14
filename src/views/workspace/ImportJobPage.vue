@@ -44,6 +44,16 @@
           @publish="publish"
           @rerun-failed="rerunFailed"
         />
+        <section v-if="duplicates" aria-labelledby="duplicates-title">
+          <h2 id="duplicates-title">Возможные дубли</h2>
+          <p v-if="duplicates.duplicate_count === 0">Похожих задач в Jira не найдено.</p>
+          <ul v-else>
+            <li v-for="item in duplicates.items" :key="item.plan_item_id">
+              {{ item.summary || item.local_key }}:
+              {{ item.matches.map((match) => match.key).join(', ') }}
+            </li>
+          </ul>
+        </section>
 
         <section aria-labelledby="plan-title">
           <h2 id="plan-title">Будущий backlog</h2>
@@ -158,7 +168,7 @@ const workspaceStore = useWorkspaceStore()
 const { handleFetchWorkspaces } = useWorkspace()
 const jiraApi = useJiraApi()
 const templatesApi = useTemplatesApi()
-const { job, rows, plan, errors, progress, detailLoading, detailError, handleFetchJob, handleCreateDryRun, handlePublish, handleRerun, handleFetchProgress, handleCancel, handleFetchDiff, diff } = useImports()
+const { job, rows, plan, errors, progress, detailLoading, detailError, handleFetchJob, handleCreateDryRun, handlePublish, handleRerun, handleFetchProgress, handleCancel, handleFetchDiff, diff, duplicates, handleFetchDuplicates } = useImports()
 const severity = ref('')
 const restarting = ref(false)
 const publishing = ref(false)
@@ -185,6 +195,7 @@ const load = async () => {
   const loaded = await handleFetchJob(jobId.value)
   await handleFetchProgress(jobId.value)
   await handleFetchDiff(jobId.value)
+  await handleFetchDuplicates(jobId.value)
   const workspaceId = workspaceStore.currentWorkspaceId
   if (!loaded || !workspaceId) return
   const template = await templatesApi.getTemplate(workspaceId, loaded.template_id)
@@ -221,10 +232,10 @@ const cancel = async () => {
   }
 }
 
-const publish = async (strategy: PublishStrategy, sandboxProjectKey = '') => {
+const publish = async (strategy: PublishStrategy, sandboxProjectKey = '', blockDuplicates = false) => {
   publishing.value = true
   try {
-    const published = await handlePublish(jobId.value, strategy, sandboxProjectKey)
+    const published = await handlePublish(jobId.value, strategy, sandboxProjectKey, blockDuplicates)
     if (published) router.push(`/workspace/imports/${published.id}`)
   } finally {
     publishing.value = false
