@@ -1,73 +1,65 @@
-# jira
+# SowLine
 
-This template should help get you started developing with Vue 3 in Vite.
+Web client for SowLine: map a spreadsheet or Google Sheet onto a Jira project, preview the publish plan, and send the issues. The UI is in Russian. This repository is the frontend; the API lives in [sowline_back](https://github.com/PDA080442/sowline_back).
 
-## Recommended IDE Setup
+## Requirements
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- Node.js `^20.19.0` or `>=22.12.0` (see `engines` in `package.json`)
+- npm
+- A running SowLine API, by default at `http://127.0.0.1:8000`
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+## Setup
 
 ```sh
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+cp .env.example .env.local
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+The dev server is at `http://127.0.0.1:5173`.
 
-```sh
-npm run build
-```
+### Environment
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | API origin, no trailing slash. Leave it empty to use the Vite dev proxy. |
 
-```sh
-npm run test:unit
-```
+`.env.example` is the template. Vite loads `.env.local` and does not commit it.
 
-### Run End-to-End Tests with [Playwright](https://playwright.dev)
+When `VITE_API_BASE_URL` is empty, `vite.config.ts` proxies `/api` to `http://127.0.0.1:8000`. Set the variable when the API is on another host. A production build calls that origin directly, so the API must allow this app's origin.
 
-```sh
-# Install browsers for the first run
-npx playwright install
+## Scripts
 
-# When testing on CI, must build the project first
-npm run build
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server with the API proxy |
+| `npm run build` | Type-check and production build into `dist/` |
+| `npm run preview` | Serve `dist/` (used by CI end-to-end tests, port 4173) |
+| `npm run test:unit` | Vitest unit tests. In CI, add `-- --run` |
+| `npm run test:e2e` | Playwright. Install browsers once with `npx playwright install` |
+| `npm run lint` | oxlint and ESLint |
 
-# Runs the end-to-end tests
-npm run test:e2e
-# Runs the tests only on Chromium
-npm run test:e2e -- --project=chromium
-# Runs the tests of a specific file
-npm run test:e2e -- tests/example.spec.ts
-# Runs the tests in debug mode
-npm run test:e2e -- --debug
-```
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, unit tests, the production build, and the Chromium smoke test on every push and pull request. The smoke test expects the dashboard title after `npm run build`.
 
-### Lint with [ESLint](https://eslint.org/)
+## Demo flow
 
-```sh
-npm run lint
-```
+Use an owner or admin account for Jira setup and publish. Editors can prepare drafts; viewers can read.
+
+1. Start the API, then `npm run dev`.
+2. Open `/auth/register`, create an account, and sign in at `/auth/login`.
+3. Open `/workspace/select` and create a workspace.
+4. In the sidebar, **Настройки** opens `/workspace/jira`. Add a Jira connection and confirm the account.
+5. **Источники** (`/workspace/sources`) — upload a file or connect a Google Sheet and keep a snapshot.
+6. **Шаблоны** (`/workspace/templates`) — create a template, map columns to Jira fields, and check coverage.
+7. **Импорты** — create a job from that template and source. Run a dry-run, read the plan and the validation errors, then publish. Owners and admins publish directly. A sandbox project key and a publish window are optional on the job page.
+8. **История** (`/workspace/history`) lists finished dry-runs and publishes. The audit log is linked from that page.
+9. **SLA** (`/workspace/sla`) shows success rate and average duration for a 1–90 day window, frequent errors, problem templates, queue depth, and stuck or failed jobs.
+10. The bell and `/notifications` list unread notices (finished jobs, dry-runs, Jira connection failures, invites, critical failures). `/notifications/preferences` turns email and in-app delivery on or off per kind.
+
+## Layout
+
+- `src/views` — screens
+- `src/components` — shared UI
+- `src/composables/Requests` — API clients
+- `src/models` — labels, plan trees, SLA formatting
+- `e2e` — Playwright
