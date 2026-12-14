@@ -5,6 +5,7 @@ import type {
   ImportRow,
   ImportValidationError,
   PublishPlanItem,
+  PublishStrategy,
 } from '@/types'
 
 import { useApi } from './useApi'
@@ -34,5 +35,17 @@ export function useImportsApi() {
 
     listErrors: (workspaceId: ApiUuid, jobId: ApiUuid) =>
       api.get<ImportValidationError[]>(`${jobs(workspaceId, jobId)}/errors/`),
+
+    publishJob: (
+      workspaceId: ApiUuid,
+      jobId: ApiUuid,
+      body: { strategy: PublishStrategy; sandbox_project_key?: string },
+    ) => api.post<ImportJob>(`${jobs(workspaceId, jobId)}/publish/`, body),
+
+    rerunJob: (
+      workspaceId: ApiUuid,
+      jobId: ApiUuid,
+      body: { failed_only?: boolean; plan_item_ids?: string[] },
+    ) => api.post<ImportJob>(`${jobs(workspaceId, jobId)}/rerun/`, body),
   }
 }

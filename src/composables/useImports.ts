@@ -5,7 +5,7 @@ import { isApiRequestError } from '@/api/client'
 import { useImportsApi } from '@/composables/Requests'
 import { useAppNotify } from '@/composables/useAppNotify'
 import { useWorkspaceStore } from '@/stores/workspace'
-import type { ImportJob, ImportJobCreate, ImportRow, ImportValidationError, PublishPlanItem } from '@/types'
+import type { ImportJob, ImportJobCreate, ImportRow, ImportValidationError, PublishPlanItem, PublishStrategy } from '@/types'
 import { applyApiError } from '@/utils/apiErrors'
 
 export const useImports = () => {
@@ -114,6 +114,35 @@ export const useImports = () => {
     }
   }
 
+  const handlePublish = async (jobId: string, strategy: PublishStrategy, sandboxProjectKey = '') => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const published = await importsApi.publishJob(id, jobId, {
+        strategy,
+        sandbox_project_key: sandboxProjectKey,
+      })
+      showSuccess(sandboxProjectKey ? 'Публикация в sandbox запущена' : 'Публикация запущена')
+      return published
+    } catch (err) {
+      report(err, 'Не удалось запустить публикацию')
+      return null
+    }
+  }
+
+  const handleRerun = async (jobId: string, body: { failed_only?: boolean; plan_item_ids?: string[] }) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const created = await importsApi.rerunJob(id, jobId, body)
+      showSuccess('Повторный запуск создан')
+      return created
+    } catch (err) {
+      report(err, 'Не удалось повторить запуск')
+      return null
+    }
+  }
+
   return {
     jobs,
     job,
@@ -127,5 +156,7 @@ export const useImports = () => {
     handleFetchJobs,
     handleCreateDryRun,
     handleFetchJob,
+    handlePublish,
+    handleRerun,
   }
 }
