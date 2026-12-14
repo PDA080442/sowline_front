@@ -17,6 +17,17 @@
           </div>
         </div>
         <p v-if="job.error_message" class="import-job__error" role="alert">{{ job.error_message }}</p>
+        <ImportProgressPanel
+          :progress="progress"
+          :fallback-errors="errors"
+          :current-stage="job.stage"
+          :job-current="job.progress_current"
+          :job-total="job.progress_total"
+          :job-status="job.status"
+          :can-edit="canEdit"
+          :cancelling="cancelling"
+          @cancel="cancel"
+        />
         <ImportPublishPanel
           :plan="plan"
           :can-edit="canEdit"
@@ -106,6 +117,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import PageErrorState from '@/components/common/PageErrorState.vue'
+import ImportProgressPanel from '@/components/imports/ImportProgressPanel.vue'
 import ImportPublishPanel from '@/components/imports/ImportPublishPanel.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
 import ImportsSkeleton from '@/components/imports/ImportsSkeleton.vue'
@@ -124,12 +136,13 @@ const workspaceStore = useWorkspaceStore()
 const { handleFetchWorkspaces } = useWorkspace()
 const jiraApi = useJiraApi()
 const templatesApi = useTemplatesApi()
-const { job, rows, plan, errors, detailLoading, detailError, handleFetchJob, handleCreateDryRun, handlePublish, handleRerun } = useImports()
+const { job, rows, plan, errors, progress, detailLoading, detailError, handleFetchJob, handleCreateDryRun, handlePublish, handleRerun, handleFetchProgress, handleCancel } = useImports()
 const severity = ref('')
 const restarting = ref(false)
 const publishing = ref(false)
 const rerunning = ref(false)
 const jiraBaseUrl = ref('')
+const cancelling = ref(false)
 const jobId = computed(() => String(route.params.jobId ?? ''))
 const canEdit = computed(() => workspaceStore.canManageSources)
 const planTree = computed(() => buildPlanTree(plan.value))
@@ -144,6 +157,7 @@ const stop = () => {
 
 const load = async () => {
   const loaded = await handleFetchJob(jobId.value)
+  await handleFetchProgress(jobId.value)
   const workspaceId = workspaceStore.currentWorkspaceId
   if (!loaded || !workspaceId) return
   const template = await templatesApi.getTemplate(workspaceId, loaded.template_id)
@@ -153,8 +167,23 @@ const load = async () => {
 
 watch(() => job.value?.status, (status) => {
   stop()
-  if (status && isJobActive(status)) timer = setInterval(() => handleFetchJob(jobId.value, true), IMPORT_POLL_MS)
+  if (status && isJobActive(status)) {
+    timer = setInterval(() => {
+      handleFetchProgress(jobId.value)
+      handleFetchJob(jobId.value, true)
+    }, IMPORT_POLL_MS)
+  }
 })
+
+const cancel = async () => {
+  cancelling.value = true
+  try {
+    await handleCancel(jobId.value)
+    await load()
+  } finally {
+    cancelling.value = false
+  }
+}
 
 const publish = async (strategy: PublishStrategy) => {
   publishing.value = true
