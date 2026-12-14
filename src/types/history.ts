@@ -89,3 +89,14 @@ export interface AppNotification {
   read_at: IsoDateTimeString | null
   created_at: IsoDateTimeString
 }
+
+export interface NotificationKindPreference {
+  email: boolean
+  in_app: boolean
+}
+
+export interface NotificationPreferences {
+  email_enabled: boolean
+  in_app_enabled: boolean
+  kinds: Record<string, NotificationKindPreference>
+}

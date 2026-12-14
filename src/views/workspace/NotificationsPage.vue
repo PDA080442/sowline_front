@@ -1,8 +1,13 @@
 <template>
   <AppLayout>
     <div class="notes-page">
-      <h1>Уведомления</h1>
-      <p>Непрочитанные события: завершение прогонов, ошибки и приглашения.</p>
+      <div class="notes-page__header">
+        <div>
+          <h1>Уведомления</h1>
+          <p>Публикация, предпросмотр, ошибки Jira, приглашения и критические сбои.</p>
+        </div>
+        <v-btn variant="outlined" class="text-none" to="/notifications/preferences">Настройки</v-btn>
+      </div>
       <section aria-labelledby="active-jobs-title">
         <h2 id="active-jobs-title">Длинные операции</h2>
         <p v-if="activeJobs.length === 0">Сейчас нет прогонов в очереди или в работе.</p>
@@ -19,6 +24,7 @@
         <li v-for="note in notes" :key="note.id">
           <div>
             <strong>{{ note.title }}</strong>
+            <small>{{ getNotificationKindLabel(note.kind) }}</small>
             <p>{{ note.body }}</p>
             <router-link v-if="linkFor(note)" :to="linkFor(note)!">Открыть</router-link>
           </div>
@@ -38,6 +44,7 @@ import { useNotifications } from '@/composables/useNotifications'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { getImportLabel, getStageLabel, isJobActive } from '@/models/imports'
+import { getNotificationKindLabel, notificationLink } from '@/models/notifications'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { AppNotification, ImportJob } from '@/types'
 
@@ -50,13 +57,7 @@ const activeJobs = computed(() => jobs.value.filter((job) => isJobActive(job.sta
 
 const jobLabel = (job: ImportJob) => `${getImportLabel(job.kind)} · ${getImportLabel(job.status)} · ${getStageLabel(job.stage)}`
 
-const linkFor = (note: AppNotification) => {
-  const payload = note.payload
-  const jobId = payload.job_id || payload.import_job_id
-  if (typeof jobId === 'string') return `/workspace/imports/${jobId}`
-  if (typeof payload.template_id === 'string') return `/workspace/templates/${payload.template_id}`
-  return ''
-}
+const linkFor = (note: AppNotification) => notificationLink(note)
 
 onMounted(async () => {
   startPolling()

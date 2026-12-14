@@ -133,6 +133,8 @@ export type {
   DuplicateReportItem,
   EditLock,
   ImportHistoryItem,
+  NotificationKindPreference,
+  NotificationPreferences,
   PublishWindow,
 } from './history'
 
