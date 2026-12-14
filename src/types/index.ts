@@ -159,6 +159,16 @@ export type {
 } from './imports'
 
 export type {
+  QueueJob,
+  QueueReport,
+  QueueSnapshot,
+  SlaBucket,
+  SlaProblemTemplate,
+  SlaReport,
+  SlaTopError,
+} from './ops'
+
+export type {
   AcceptWorkspaceInviteRequest,
   AcceptWorkspaceInviteResponse,
   CreateWorkspaceInviteRequest,

@@ -126,6 +126,7 @@ const importItems = [
   { title: 'Источники', icon: 'mdi-table-arrow-right', to: '/workspace/sources' },
   { title: 'Шаблоны', icon: 'mdi-file-document-outline', to: '/workspace/templates' },
   { title: 'История', icon: 'mdi-history', to: '/workspace/history' },
+  { title: 'SLA', icon: 'mdi-chart-timeline-variant', to: '/workspace/sla' },
 ]
 
 const workspaceItems = [
