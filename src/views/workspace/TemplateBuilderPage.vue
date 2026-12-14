@@ -102,6 +102,19 @@
         <TemplateValidationPanel :validation="validation" />
         <TemplatePreviewPanel :columns="columns" :result="preview" :loading="previewLoading" @preview="runPreview" />
         <TemplateCoveragePanel :report="coverage" :loading="coverageLoading" @load="loadCoverage" />
+        <TemplateMigrationPanel :report="migration" :loading="migrationLoading" @load="loadMigration" />
+        <v-dialog v-model="confirmMigration" max-width="520" class="workspace-dialog">
+          <v-card rounded="xl" class="pa-6">
+            <h2 class="template-builder__title">Подтвердить публикацию?</h2>
+            <p class="template-builder__subtitle">
+              Метаданные Jira разошлись с опубликованной схемой. Публикация продолжится только после явного подтверждения.
+            </p>
+            <div class="template-builder__actions">
+              <v-btn variant="outlined" class="text-none" @click="confirmMigration = false">Отмена</v-btn>
+              <v-btn color="warning" class="text-none" @click="publishConfirmed">Опубликовать всё равно</v-btn>
+            </div>
+          </v-card>
+        </v-dialog>
         <TemplateLifecyclePanel
           :note-value="version.note"
           :editable="canEdit && editable"
@@ -131,6 +144,7 @@ import { useRoute } from 'vue-router'
 import PageErrorState from '@/components/common/PageErrorState.vue'
 import TemplateCoveragePanel from '@/components/templates/TemplateCoveragePanel.vue'
 import TemplateLifecyclePanel from '@/components/templates/TemplateLifecyclePanel.vue'
+import TemplateMigrationPanel from '@/components/templates/TemplateMigrationPanel.vue'
 import TemplatePreviewPanel from '@/components/templates/TemplatePreviewPanel.vue'
 import TemplateRulesEditor from '@/components/templates/TemplateRulesEditor.vue'
 import TemplateStatusBadge from '@/components/templates/TemplateStatusBadge.vue'
@@ -157,6 +171,8 @@ const {
   compareResult,
   preview,
   coverage,
+  migration,
+  migrationRequired,
   detailLoading,
   detailError,
   fieldErrors,
@@ -175,6 +191,7 @@ const {
   handleArchive,
   handlePreviewRow,
   handleCoverage,
+  handleMigration,
   handleShare,
   handleUnshare,
 } = useTemplates()
@@ -186,6 +203,8 @@ const validating = ref(false)
 const noteLoading = ref(false)
 const previewLoading = ref(false)
 const coverageLoading = ref(false)
+const migrationLoading = ref(false)
+const confirmMigration = ref(false)
 const templateId = computed(() => String(route.params.templateId ?? ''))
 const canEdit = computed(() => workspaceStore.canManageSources)
 const canPublish = computed(() => workspaceStore.isWorkspaceAdmin)
@@ -293,6 +312,24 @@ const unshare = async () => {
   const updated = await handleUnshare(template.value.id)
   if (updated) template.value = updated
 }
+
+const loadMigration = async () => {
+  migrationLoading.value = true
+  try {
+    await handleMigration()
+  } finally {
+    migrationLoading.value = false
+  }
+}
+
+const publishConfirmed = async () => {
+  confirmMigration.value = false
+  await handlePublish(true)
+}
+
+watch(migrationRequired, (required) => {
+  if (required) confirmMigration.value = true
+})
 
 const loadCoverage = async () => {
   coverageLoading.value = true

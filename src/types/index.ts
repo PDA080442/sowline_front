@@ -103,6 +103,8 @@ export type {
   LibraryStatus,
   MappingSourceKind,
   MappingWrite,
+  MigrationIssue,
+  MigrationReport,
   PreviewField,
   PreviewRowResult,
   PreviewRule,

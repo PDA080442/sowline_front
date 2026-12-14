@@ -5,6 +5,7 @@ import type {
   ImportTemplate,
   ImportTemplateCreate,
   ImportTemplateUpdate,
+  MigrationReport,
   ReviewComment,
   RuleWrite,
   PreviewRowResult,
@@ -46,6 +47,9 @@ export function useTemplatesApi() {
 
     deactivateTemplate: (workspaceId: ApiUuid, templateId: ApiUuid) =>
       api.post<ImportTemplate>(`${templates(workspaceId, templateId)}/deactivate/`),
+
+    migrationReport: (workspaceId: ApiUuid, templateId: ApiUuid) =>
+      api.post<MigrationReport>(`${templates(workspaceId, templateId)}/migration-report/`),
 
     listVersions: (workspaceId: ApiUuid, templateId: ApiUuid) =>
       api.get<TemplateVersionSummary[]>(`${version(workspaceId, templateId)}/`),
