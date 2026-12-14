@@ -1,6 +1,7 @@
 import type {
   ApiUuid,
   ConnectionFieldHints,
+  FieldCoverage,
   ImportTemplate,
   ImportTemplateCreate,
   ImportTemplateUpdate,
@@ -98,6 +99,9 @@ export function useTemplatesApi() {
 
     validateVersion: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
       api.post<TemplateValidation>(`${version(workspaceId, templateId, versionId)}/validate/`),
+
+    coverage: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
+      api.get<FieldCoverage>(`${version(workspaceId, templateId, versionId)}/coverage/`),
 
     previewRow: (
       workspaceId: ApiUuid,

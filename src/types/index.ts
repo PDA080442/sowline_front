@@ -92,6 +92,9 @@ export type {
 export type {
   CompatibilityStatus,
   ConnectionFieldHints,
+  CoverageIssueType,
+  CoverageRisk,
+  FieldCoverage,
   FieldHint,
   ImportTemplate,
   ImportTemplateCreate,

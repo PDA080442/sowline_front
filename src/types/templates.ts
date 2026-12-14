@@ -210,6 +210,42 @@ export interface PreviewRule {
   errors: PreviewRuleError[]
 }
 
+export interface CoverageRequiredField {
+  key: string
+  mapped: boolean
+  empty_count: number
+  filled_count: number
+}
+
+export interface CoverageIssueType {
+  rule_id: ApiUuid
+  name: string
+  issue_type_id: string
+  matched_rows: number
+  required_fields: CoverageRequiredField[]
+}
+
+export interface CoverageRisk {
+  code: string
+  message: string
+  rule_id: ApiUuid | null
+  field?: string | null
+}
+
+export interface CoverageUnusedMapping {
+  rule_id: ApiUuid
+  jira_field_key: string
+}
+
+export interface FieldCoverage {
+  version_id: ApiUuid
+  mode: string
+  row_count: number
+  issue_types: CoverageIssueType[]
+  high_risk: CoverageRisk[]
+  unused_mappings: CoverageUnusedMapping[]
+}
+
 export interface PreviewRowResult {
   version_id: ApiUuid
   matched: boolean
