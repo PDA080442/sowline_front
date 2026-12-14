@@ -1,0 +1,131 @@
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import { isApiRequestError } from '@/api/client'
+import { useImportsApi } from '@/composables/Requests'
+import { useAppNotify } from '@/composables/useAppNotify'
+import { useWorkspaceStore } from '@/stores/workspace'
+import type { ImportJob, ImportJobCreate, ImportRow, ImportValidationError, PublishPlanItem } from '@/types'
+import { applyApiError } from '@/utils/apiErrors'
+
+export const useImports = () => {
+  const router = useRouter()
+  const workspaceStore = useWorkspaceStore()
+  const importsApi = useImportsApi()
+  const { showSuccess, showError } = useAppNotify()
+
+  const jobs = ref<ImportJob[]>([])
+  const job = ref<ImportJob | null>(null)
+  const rows = ref<ImportRow[]>([])
+  const plan = ref<PublishPlanItem[]>([])
+  const errors = ref<ImportValidationError[]>([])
+  const loading = ref(false)
+  const detailLoading = ref(false)
+  const error = ref('')
+  const detailError = ref('')
+
+  const workspaceId = () => workspaceStore.currentWorkspaceId
+
+  const redirectIfMissing = (err: unknown) => {
+    if (isApiRequestError(err) && (err.status === 404 || err.body.code === 'NOT_FOUND')) {
+      router.push('/forbidden')
+      return true
+    }
+    return false
+  }
+
+  const report = (err: unknown, fallback: string) => {
+    if (isApiRequestError(err) && (err.status === 403 || err.body.code === 'FORBIDDEN')) {
+      showError(err.body.message || 'Недостаточно прав для этого действия')
+      return
+    }
+    applyApiError(err, (message) => showError(message || fallback), () => undefined, fallback)
+  }
+
+  const handleFetchJobs = async () => {
+    const id = workspaceId()
+    if (!id) {
+      error.value = 'Выберите workspace'
+      return
+    }
+    error.value = ''
+    loading.value = true
+    try {
+      jobs.value = await importsApi.listJobs(id)
+    } catch (err) {
+      if (!redirectIfMissing(err)) {
+        applyApiError(err, (message) => {
+          error.value = message
+        }, () => undefined, 'Не удалось загрузить прогоны')
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const handleCreateDryRun = async (body: ImportJobCreate) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const created = await importsApi.createDryRun(id, body)
+      showSuccess('Предпросмотр запущен')
+      return created
+    } catch (err) {
+      report(err, 'Не удалось запустить предпросмотр')
+      return null
+    }
+  }
+
+  const handleFetchJob = async (jobId: string, silent = false) => {
+    const id = workspaceId()
+    if (!id) {
+      detailError.value = 'Выберите workspace'
+      return null
+    }
+    if (!silent) {
+      detailError.value = ''
+      detailLoading.value = true
+    }
+    try {
+      const [nextJob, nextRows, nextPlan, nextErrors] = await Promise.all([
+        importsApi.getJob(id, jobId),
+        importsApi.listRows(id, jobId),
+        importsApi.listPlan(id, jobId),
+        importsApi.listErrors(id, jobId),
+      ])
+      job.value = nextJob
+      rows.value = nextRows
+      plan.value = nextPlan
+      errors.value = nextErrors
+      detailError.value = ''
+      return nextJob
+    } catch (err) {
+      if (!silent) {
+        if (isApiRequestError(err) && err.status === 404) detailError.value = 'Прогон не найден'
+        else if (!redirectIfMissing(err)) {
+          applyApiError(err, (message) => {
+            detailError.value = message
+          }, () => undefined, 'Не удалось загрузить прогон')
+        }
+      }
+      return null
+    } finally {
+      detailLoading.value = false
+    }
+  }
+
+  return {
+    jobs,
+    job,
+    rows,
+    plan,
+    errors,
+    loading,
+    detailLoading,
+    error,
+    detailError,
+    handleFetchJobs,
+    handleCreateDryRun,
+    handleFetchJob,
+  }
+}
