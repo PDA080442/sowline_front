@@ -237,6 +237,22 @@ export interface CoverageUnusedMapping {
   jira_field_key: string
 }
 
+export interface MigrationIssue {
+  code: string
+  message: string
+  severity: string
+  field?: string | null
+  issue_type_id?: string | null
+}
+
+export interface MigrationReport {
+  template_id: ApiUuid
+  published_version_id: ApiUuid | null
+  publish_blocked: boolean
+  compatibility_status: string
+  issues: MigrationIssue[]
+}
+
 export interface FieldCoverage {
   version_id: ApiUuid
   mode: string

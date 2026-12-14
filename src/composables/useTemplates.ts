@@ -12,6 +12,7 @@ import type {
   ImportTemplateCreate,
   TemplateValidation,
   FieldCoverage,
+  MigrationReport,
   PreviewRowResult,
   ReviewComment,
   TemplateVersion,
@@ -39,6 +40,8 @@ export const useTemplates = () => {
   const compareResult = ref<VersionCompare | null>(null)
   const preview = ref<PreviewRowResult | null>(null)
   const coverage = ref<FieldCoverage | null>(null)
+  const migration = ref<MigrationReport | null>(null)
+  const migrationRequired = ref(false)
   const loading = ref(false)
   const detailLoading = ref(false)
   const error = ref('')
@@ -216,9 +219,15 @@ export const useTemplates = () => {
       version.value = await templatesApi.publishVersion(id, template.value.id, version.value.id, {
         confirm_migration: confirmMigration,
       })
+      migrationRequired.value = false
       showSuccess('Версия опубликована')
       return version.value
     } catch (err) {
+      if (isApiRequestError(err) && err.body.code === 'MIGRATION_CONFIRMATION_REQUIRED') {
+        migrationRequired.value = true
+        showError(err.body.message || 'Публикация требует подтверждения миграции')
+        return null
+      }
       reportMutation(err, 'Не удалось опубликовать версию')
       return null
     }
@@ -386,6 +395,19 @@ export const useTemplates = () => {
     }
   }
 
+  const handleMigration = async () => {
+    const id = workspaceId()
+    if (!id || !template.value) return null
+    try {
+      migration.value = await templatesApi.migrationReport(id, template.value.id)
+      migrationRequired.value = migration.value.publish_blocked
+      return migration.value
+    } catch (err) {
+      reportMutation(err, 'Не удалось построить отчёт миграции')
+      return null
+    }
+  }
+
   const handleCoverage = async () => {
     const id = workspaceId()
     if (!id || !template.value || !version.value) return null
@@ -465,6 +487,8 @@ export const useTemplates = () => {
     compareResult,
     preview,
     coverage,
+    migration,
+    migrationRequired,
     loading,
     detailLoading,
     error,
@@ -488,6 +512,7 @@ export const useTemplates = () => {
     handleCreateVersion,
     handleFetchComments,
     handleAddComment,
+    handleMigration,
     handleCoverage,
     handlePreviewRow,
     handleCompare,
