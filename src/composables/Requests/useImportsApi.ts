@@ -5,6 +5,7 @@ import type {
   ImportRow,
   ImportValidationError,
   ImportJobProgress,
+  PublishDiff,
   PublishPlanItem,
   PublishStrategy,
 } from '@/types'
@@ -42,6 +43,9 @@ export function useImportsApi() {
 
     listErrors: (workspaceId: ApiUuid, jobId: ApiUuid) =>
       api.get<ImportValidationError[]>(`${jobs(workspaceId, jobId)}/errors/`),
+
+    getDiff: (workspaceId: ApiUuid, jobId: ApiUuid) =>
+      api.get<PublishDiff>(`${jobs(workspaceId, jobId)}/diff/`),
 
     publishJob: (
       workspaceId: ApiUuid,

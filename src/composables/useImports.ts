@@ -10,6 +10,7 @@ import type {
   ImportJobCreate,
   ImportJobProgress,
   ImportRow,
+  PublishDiff,
   ImportValidationError,
   PublishPlanItem,
   PublishStrategy,
@@ -28,6 +29,7 @@ export const useImports = () => {
   const plan = ref<PublishPlanItem[]>([])
   const errors = ref<ImportValidationError[]>([])
   const progress = ref<ImportJobProgress | null>(null)
+  const diff = ref<PublishDiff | null>(null)
   const loading = ref(false)
   const detailLoading = ref(false)
   const error = ref('')
@@ -123,6 +125,18 @@ export const useImports = () => {
     }
   }
 
+  const handleFetchDiff = async (jobId: string) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      diff.value = await importsApi.getDiff(id, jobId)
+      return diff.value
+    } catch (err) {
+      report(err, 'Не удалось загрузить diff')
+      return null
+    }
+  }
+
   const handleFetchProgress = async (jobId: string) => {
     const id = workspaceId()
     if (!id) return null
@@ -180,6 +194,7 @@ export const useImports = () => {
     plan,
     errors,
     progress,
+    diff,
     loading,
     detailLoading,
     error,
@@ -187,6 +202,7 @@ export const useImports = () => {
     handleFetchJobs,
     handleCreateDryRun,
     handleFetchJob,
+    handleFetchDiff,
     handleFetchProgress,
     handleCancel,
     handlePublish,

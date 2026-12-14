@@ -28,6 +28,7 @@
           :cancelling="cancelling"
           @cancel="cancel"
         />
+        <ImportDiffPanel :diff="diff" :loading="diffLoading" @load="loadDiff" />
         <ImportPublishPanel
           :plan="plan"
           :can-edit="canEdit"
@@ -117,6 +118,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import PageErrorState from '@/components/common/PageErrorState.vue'
+import ImportDiffPanel from '@/components/imports/ImportDiffPanel.vue'
 import ImportProgressPanel from '@/components/imports/ImportProgressPanel.vue'
 import ImportPublishPanel from '@/components/imports/ImportPublishPanel.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
@@ -136,13 +138,14 @@ const workspaceStore = useWorkspaceStore()
 const { handleFetchWorkspaces } = useWorkspace()
 const jiraApi = useJiraApi()
 const templatesApi = useTemplatesApi()
-const { job, rows, plan, errors, progress, detailLoading, detailError, handleFetchJob, handleCreateDryRun, handlePublish, handleRerun, handleFetchProgress, handleCancel } = useImports()
+const { job, rows, plan, errors, progress, detailLoading, detailError, handleFetchJob, handleCreateDryRun, handlePublish, handleRerun, handleFetchProgress, handleCancel, handleFetchDiff, diff } = useImports()
 const severity = ref('')
 const restarting = ref(false)
 const publishing = ref(false)
 const rerunning = ref(false)
 const jiraBaseUrl = ref('')
 const cancelling = ref(false)
+const diffLoading = ref(false)
 const jobId = computed(() => String(route.params.jobId ?? ''))
 const canEdit = computed(() => workspaceStore.canManageSources)
 const planTree = computed(() => buildPlanTree(plan.value))
@@ -158,6 +161,7 @@ const stop = () => {
 const load = async () => {
   const loaded = await handleFetchJob(jobId.value)
   await handleFetchProgress(jobId.value)
+  await handleFetchDiff(jobId.value)
   const workspaceId = workspaceStore.currentWorkspaceId
   if (!loaded || !workspaceId) return
   const template = await templatesApi.getTemplate(workspaceId, loaded.template_id)
@@ -174,6 +178,15 @@ watch(() => job.value?.status, (status) => {
     }, IMPORT_POLL_MS)
   }
 })
+
+const loadDiff = async () => {
+  diffLoading.value = true
+  try {
+    await handleFetchDiff(jobId.value)
+  } finally {
+    diffLoading.value = false
+  }
+}
 
 const cancel = async () => {
   cancelling.value = true
