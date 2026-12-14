@@ -158,7 +158,7 @@
               <div class="workspace-dashboard__chart-body">
                 <div class="workspace-dashboard__chart-bars">
                   <div
-                    v-for="(bar, index) in weeklyChart"
+                    v-for="bar in weeklyChart"
                     :key="bar.label"
                     class="workspace-dashboard__chart-bar-wrap"
                   >
