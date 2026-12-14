@@ -34,6 +34,27 @@
           </tbody>
         </v-table>
       </div>
+      <section class="schedules-page__windows" aria-labelledby="windows-title">
+        <h2 id="windows-title">Окна публикации</h2>
+        <p v-if="windows.length === 0">Окон нет: публикация разрешена в любое время.</p>
+        <ul v-else>
+          <li v-for="item in windows" :key="item.id">
+            {{ item.timezone }}, {{ formatMinute(item.start_minute) }}–{{ formatMinute(item.end_minute) }}, дни {{ item.days_of_week.join(', ') }}
+          </li>
+        </ul>
+        <v-btn v-if="canEdit" variant="outlined" class="text-none" @click="windowOpen = true">Добавить окно</v-btn>
+      </section>
+      <v-dialog v-model="windowOpen" max-width="520" class="workspace-dialog">
+        <v-card rounded="xl" class="pa-6">
+          <h2>Окно публикации</h2>
+          <v-text-field v-model.number="startHour" type="number" min="0" max="23" label="С часа" variant="outlined" />
+          <v-text-field v-model.number="endHour" type="number" min="1" max="24" label="До часа" variant="outlined" />
+          <div class="schedules-page__actions">
+            <v-btn variant="outlined" class="text-none" @click="windowOpen = false">Отмена</v-btn>
+            <v-btn color="primary" class="text-none" @click="saveWindow">Сохранить</v-btn>
+          </div>
+        </v-card>
+      </v-dialog>
       <v-dialog v-model="createOpen" max-width="520" class="workspace-dialog">
         <v-card rounded="xl" class="pa-6">
           <h2>Новое расписание</h2>
@@ -68,9 +89,12 @@ import type { ImportTemplate, ScheduleTrigger } from '@/types'
 const workspaceStore = useWorkspaceStore()
 const { handleFetchWorkspaces } = useWorkspace()
 const templatesApi = useTemplatesApi()
-const { schedules, loading, error, handleFetchSchedules, handleCreateSchedule } = useImports()
+const { schedules, windows, loading, error, handleFetchSchedules, handleCreateSchedule, handleFetchWindows, handleCreateWindow } = useImports()
 const templates = ref<ImportTemplate[]>([])
 const createOpen = ref(false)
+const windowOpen = ref(false)
+const startHour = ref(9)
+const endHour = ref(18)
 const saving = ref(false)
 const templateId = ref('')
 const trigger = ref<ScheduleTrigger>('interval')
@@ -82,6 +106,22 @@ const triggers = [
   { title: 'Обновление источника', value: 'source_update' },
 ]
 const templateName = (id: string) => templates.value.find((item) => item.id === id)?.name ?? id
+
+const formatMinute = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+
+const saveWindow = async () => {
+  const created = await handleCreateWindow({
+    connection_id: null,
+    timezone: 'UTC',
+    days_of_week: [0, 1, 2, 3, 4],
+    start_minute: startHour.value * 60,
+    end_minute: endHour.value * 60,
+    requests_per_window: 20,
+    window_seconds: 1,
+    enabled: true,
+  })
+  if (created) windowOpen.value = false
+}
 
 const save = async () => {
   if (!templateId.value) return
@@ -106,6 +146,7 @@ onMounted(async () => {
   if (workspaceId) templates.value = await templatesApi.listTemplates(workspaceId)
   templateId.value = templates.value[0]?.id ?? ''
   await handleFetchSchedules()
+  await handleFetchWindows()
 })
 </script>
 

@@ -8,8 +8,10 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import type {
   ImportJob,
   ImportJobCreate,
+  DuplicateReport,
   ImportJobProgress,
   ImportRow,
+  PublishWindow,
   ImportSchedule,
   ImportScheduleCreate,
   PublishDiff,
@@ -33,6 +35,8 @@ export const useImports = () => {
   const errors = ref<ImportValidationError[]>([])
   const progress = ref<ImportJobProgress | null>(null)
   const diff = ref<PublishDiff | null>(null)
+  const duplicates = ref<DuplicateReport | null>(null)
+  const windows = ref<PublishWindow[]>([])
   const loading = ref(false)
   const detailLoading = ref(false)
   const error = ref('')
@@ -196,18 +200,61 @@ export const useImports = () => {
     }
   }
 
-  const handlePublish = async (jobId: string, strategy: PublishStrategy, sandboxProjectKey = '') => {
+  const handlePublish = async (
+    jobId: string,
+    strategy: PublishStrategy,
+    sandboxProjectKey = '',
+    blockDuplicates = false,
+  ) => {
     const id = workspaceId()
     if (!id) return null
     try {
       const published = await importsApi.publishJob(id, jobId, {
         strategy,
         sandbox_project_key: sandboxProjectKey,
+        block_duplicates: blockDuplicates,
       })
       showSuccess(sandboxProjectKey ? 'Публикация в sandbox запущена' : 'Публикация запущена')
       return published
     } catch (err) {
+      if (isApiRequestError(err) && err.body.code === 'PUBLISH_WINDOW_CLOSED') {
+        const windowMessage = err.body.fieldErrors.window?.[0]
+        showError(windowMessage ? `${err.body.message} ${windowMessage}` : err.body.message)
+        return null
+      }
       report(err, 'Не удалось запустить публикацию')
+      return null
+    }
+  }
+
+  const handleFetchDuplicates = async (jobId: string) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      duplicates.value = await importsApi.getDuplicates(id, jobId)
+      return duplicates.value
+    } catch (err) {
+      report(err, 'Не удалось проверить дубли')
+      return null
+    }
+  }
+
+  const handleFetchWindows = async () => {
+    const id = workspaceId()
+    if (!id) return
+    windows.value = await importsApi.listWindows(id)
+  }
+
+  const handleCreateWindow = async (body: Omit<PublishWindow, 'id'>) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const created = await importsApi.createWindow(id, body)
+      windows.value = [created, ...windows.value]
+      showSuccess('Окно публикации сохранено')
+      return created
+    } catch (err) {
+      report(err, 'Не удалось сохранить окно')
       return null
     }
   }
@@ -234,6 +281,8 @@ export const useImports = () => {
     errors,
     progress,
     diff,
+    duplicates,
+    windows,
     loading,
     detailLoading,
     error,
@@ -247,6 +296,9 @@ export const useImports = () => {
     handleFetchProgress,
     handleCancel,
     handlePublish,
+    handleFetchDuplicates,
+    handleFetchWindows,
+    handleCreateWindow,
     handleRerun,
   }
 }

@@ -25,6 +25,7 @@
         <h2>Опубликовать в Jira?</h2>
         <p>Будут созданы или обновлены задачи по плану предпросмотра. Стратегия: {{ strategyLabel }}.</p>
         <v-select v-model="strategy" :items="strategies" item-title="title" item-value="value" label="Стратегия" variant="outlined" />
+        <v-checkbox v-model="blockDuplicates" label="Не создавать задачи, если в Jira уже есть похожие" hide-details />
         <v-checkbox v-model="sandboxMode" label="Публикация в sandbox, не в боевой проект" hide-details />
         <v-text-field v-if="sandboxMode" v-model="sandboxKey" label="Ключ тестового проекта" variant="outlined" hint="Боевая кнопка ниже не использует этот ключ" persistent-hint />
         <div class="publish-panel__actions">
@@ -53,13 +54,14 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  publish: [strategy: PublishStrategy, sandboxProjectKey: string]
+  publish: [strategy: PublishStrategy, sandboxProjectKey: string, blockDuplicates: boolean]
   'rerun-failed': []
 }>()
 
 const confirmOpen = ref(false)
 const sandboxMode = ref(false)
 const sandboxKey = ref('')
+const blockDuplicates = ref(false)
 const strategy = ref<PublishStrategy>('upsert')
 const strategies = [
   { title: 'Создать или обновить', value: 'upsert' },
@@ -79,7 +81,7 @@ const issueUrl = (key: string) => {
 
 const confirm = (sandbox: boolean) => {
   confirmOpen.value = false
-  emit('publish', strategy.value, sandbox ? sandboxKey.value.trim() : '')
+  emit('publish', strategy.value, sandbox ? sandboxKey.value.trim() : '', blockDuplicates.value)
   sandboxMode.value = false
   sandboxKey.value = ''
 }

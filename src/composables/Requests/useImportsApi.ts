@@ -3,8 +3,10 @@ import type {
   ImportJob,
   ImportJobCreate,
   ImportRow,
+  DuplicateReport,
   ImportSchedule,
   ImportScheduleCreate,
+  PublishWindow,
   ImportValidationError,
   ImportJobProgress,
   PublishDiff,
@@ -58,8 +60,16 @@ export function useImportsApi() {
     publishJob: (
       workspaceId: ApiUuid,
       jobId: ApiUuid,
-      body: { strategy: PublishStrategy; sandbox_project_key?: string },
+      body: { strategy: PublishStrategy; sandbox_project_key?: string; block_duplicates?: boolean },
     ) => api.post<ImportJob>(`${jobs(workspaceId, jobId)}/publish/`, body),
+
+    getDuplicates: (workspaceId: ApiUuid, jobId: ApiUuid) =>
+      api.get<DuplicateReport>(`${jobs(workspaceId, jobId)}/duplicates/`),
+
+    listWindows: (workspaceId: ApiUuid) => api.get<PublishWindow[]>(`/${workspaceId}/publish-windows/`),
+
+    createWindow: (workspaceId: ApiUuid, body: Omit<PublishWindow, 'id'>) =>
+      api.post<PublishWindow>(`/${workspaceId}/publish-windows/`, body),
 
     rerunJob: (
       workspaceId: ApiUuid,
