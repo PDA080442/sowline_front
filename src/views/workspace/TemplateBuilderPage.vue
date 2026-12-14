@@ -84,6 +84,23 @@
           :errors="fieldErrors"
         />
         <TemplateValidationPanel :validation="validation" />
+        <TemplateLifecyclePanel
+          :note-value="version.note"
+          :editable="canEdit && editable"
+          :can-edit="canEdit"
+          :can-publish="canPublish"
+          :status="version.status"
+          :comments="comments"
+          :versions="versions"
+          :compare-result="compareResult"
+          :note-loading="noteLoading"
+          @save-note="saveNote"
+          @new-version="createDraft"
+          @archive="archive"
+          @review="review"
+          @comment="addComment"
+          @compare="compare"
+        />
       </template>
     </div>
   </AppLayout>
@@ -94,6 +111,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import PageErrorState from '@/components/common/PageErrorState.vue'
+import TemplateLifecyclePanel from '@/components/templates/TemplateLifecyclePanel.vue'
 import TemplateRulesEditor from '@/components/templates/TemplateRulesEditor.vue'
 import TemplateStatusBadge from '@/components/templates/TemplateStatusBadge.vue'
 import TemplatesSkeleton from '@/components/templates/TemplatesSkeleton.vue'
@@ -115,6 +133,8 @@ const {
   version,
   hints,
   validation,
+  comments,
+  compareResult,
   detailLoading,
   detailError,
   fieldErrors,
@@ -124,12 +144,20 @@ const {
   handleValidate,
   handlePublish,
   handleSubmitReview,
+  handleUpdateNote,
+  handleReview,
+  handleCreateVersion,
+  handleFetchComments,
+  handleAddComment,
+  handleCompare,
+  handleArchive,
 } = useTemplates()
 
 const rules = ref<RuleDraft[]>([])
 const columns = ref<string[]>([])
 const saving = ref(false)
 const validating = ref(false)
+const noteLoading = ref(false)
 const templateId = computed(() => String(route.params.templateId ?? ''))
 const canEdit = computed(() => workspaceStore.canManageSources)
 const canPublish = computed(() => workspaceStore.isWorkspaceAdmin)
@@ -139,6 +167,7 @@ watch(
   version,
   (current) => {
     rules.value = current ? rulesFromApi(current.rules) : []
+    if (current) handleFetchComments()
   },
   { immediate: true },
 )
@@ -189,6 +218,36 @@ const save = async () => {
   } finally {
     saving.value = false
   }
+}
+
+const saveNote = async (note: string) => {
+  noteLoading.value = true
+  try {
+    await handleUpdateNote(note)
+  } finally {
+    noteLoading.value = false
+  }
+}
+
+const createDraft = async () => {
+  await handleCreateVersion(version.value?.note ?? '')
+}
+
+const archive = async () => {
+  await handleArchive()
+}
+
+const review = async (decision: 'approved' | 'rejected', comment: string) => {
+  await handleReview(decision, comment)
+  await handleFetchComments()
+}
+
+const addComment = async (body: string) => {
+  await handleAddComment(body)
+}
+
+const compare = async (left: string, right: string) => {
+  await handleCompare(left, right)
 }
 
 const validate = async () => {

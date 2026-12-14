@@ -100,6 +100,7 @@ export type {
   LibraryStatus,
   MappingSourceKind,
   MappingWrite,
+  ReviewComment,
   ReviewDecision,
   RuleWrite,
   TemplateFieldMapping,
@@ -111,6 +112,7 @@ export type {
   TemplateVersionSummary,
   TransformCatalogItem,
   ValidationIssue,
+  VersionCompare,
 } from './templates'
 
 export type {

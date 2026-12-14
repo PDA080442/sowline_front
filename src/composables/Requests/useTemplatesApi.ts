@@ -4,11 +4,13 @@ import type {
   ImportTemplate,
   ImportTemplateCreate,
   ImportTemplateUpdate,
+  ReviewComment,
   RuleWrite,
   TemplateValidation,
   TemplateVersion,
   TemplateVersionSummary,
   TransformCatalogItem,
+  VersionCompare,
 } from '@/types'
 
 import { useApi } from './useApi'
@@ -54,6 +56,36 @@ export function useTemplatesApi() {
 
     getVersion: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
       api.get<TemplateVersion>(`${version(workspaceId, templateId, versionId)}/`),
+
+    updateVersionNote: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid, note: string) =>
+      api.patch<TemplateVersion>(`${version(workspaceId, templateId, versionId)}/`, { note }),
+
+    copyTemplate: (
+      workspaceId: ApiUuid,
+      templateId: ApiUuid,
+      body: { name: string; description?: string; jira_connection_id?: string },
+    ) => api.post<ImportTemplate>(`${templates(workspaceId, templateId)}/copy/`, body),
+
+    reviewVersion: (
+      workspaceId: ApiUuid,
+      templateId: ApiUuid,
+      versionId: ApiUuid,
+      body: { decision: 'approved' | 'rejected'; comment?: string },
+    ) => api.post<TemplateVersion>(`${version(workspaceId, templateId, versionId)}/review/`, body),
+
+    archiveVersion: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
+      api.post<TemplateVersion>(`${version(workspaceId, templateId, versionId)}/archive/`),
+
+    listComments: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
+      api.get<ReviewComment[]>(`${version(workspaceId, templateId, versionId)}/comments/`),
+
+    addComment: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid, body: string) =>
+      api.post<ReviewComment>(`${version(workspaceId, templateId, versionId)}/comments/`, { body }),
+
+    compareVersions: (workspaceId: ApiUuid, templateId: ApiUuid, left: ApiUuid, right: ApiUuid) =>
+      api.get<VersionCompare>(`${templates(workspaceId, templateId)}/versions/compare/`, {
+        params: { left, right },
+      }),
 
     replaceRules: (
       workspaceId: ApiUuid,

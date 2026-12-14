@@ -32,10 +32,21 @@
         </div>
       </div>
 
+      <v-btn-toggle
+        v-model="listFilter"
+        mandatory
+        color="primary"
+        class="templates-page__filter"
+        divided
+      >
+        <v-btn value="all" class="text-none">Все</v-btn>
+        <v-btn value="drafts" class="text-none">Черновики</v-btn>
+      </v-btn-toggle>
+
       <TemplatesSkeleton v-if="loading" />
       <PageErrorState v-else-if="error" :description="error" @retry="handleFetchTemplates" />
       <AppEmptyState
-        v-else-if="templates.length === 0"
+        v-else-if="visibleTemplates.length === 0"
         title="Нет шаблонов"
         description="Создайте черновик на основе подключения Jira и источника."
         icon="mdi-file-document-outline"
@@ -55,7 +66,7 @@
           </thead>
           <tbody>
             <tr
-              v-for="item in templates"
+              v-for="item in visibleTemplates"
               :key="item.id"
               tabindex="0"
               class="templates-page__row"
@@ -77,6 +88,13 @@
               <td>{{ formatSourceDateTime(item.updated_at) }}</td>
               <td v-if="canEdit" class="text-right" @click.stop>
                 <v-btn
+                  icon="mdi-content-copy"
+                  variant="text"
+                  size="small"
+                  :aria-label="`Копировать шаблон ${item.name}`"
+                  @click="askCopy(item)"
+                />
+                <v-btn
                   icon="mdi-delete-outline"
                   variant="text"
                   size="small"
@@ -89,6 +107,13 @@
         </v-table>
       </div>
 
+      <TemplateCopyDialog
+        v-model="copyOpen"
+        :loading="copying"
+        :source-name="copyingTemplate?.name"
+        :connections="connections"
+        @submit="copyTemplate"
+      />
       <TemplateCreateDialog
         v-model="createOpen"
         :loading="creating"
@@ -128,6 +153,7 @@ import { useRouter } from 'vue-router'
 
 import AppEmptyState from '@/components/common/AppEmptyState.vue'
 import PageErrorState from '@/components/common/PageErrorState.vue'
+import TemplateCopyDialog from '@/components/templates/TemplateCopyDialog.vue'
 import TemplateCreateDialog from '@/components/templates/TemplateCreateDialog.vue'
 import TemplateHelpDialog from '@/components/templates/TemplateHelpDialog.vue'
 import TemplateStatusBadge from '@/components/templates/TemplateStatusBadge.vue'
@@ -157,6 +183,7 @@ const {
   fieldErrors,
   handleFetchTemplates,
   handleCreateTemplate,
+  handleCopy,
   handleDeactivate,
 } = useTemplates()
 
@@ -166,9 +193,19 @@ const creating = ref(false)
 const connections = ref<JiraConnection[]>([])
 const files = ref<SourceFileListItem[]>([])
 const googleSources = ref<GoogleSheetSourceListItem[]>([])
+const listFilter = ref<'all' | 'drafts'>('all')
+const copyOpen = ref(false)
+const copying = ref(false)
+const copyingTemplate = ref<ImportTemplate | null>(null)
 const deleteOpen = ref(false)
 const deleting = ref<ImportTemplate | null>(null)
 const deletingLoading = ref(false)
+
+const visibleTemplates = computed(() =>
+  listFilter.value === 'drafts'
+    ? templates.value.filter((item) => item.latest_version?.status === 'draft')
+    : templates.value,
+)
 
 const canEdit = computed(() => workspaceStore.canManageSources)
 const workspaceName = computed(() => workspaceStore.selectedWorkspace?.name)
@@ -221,6 +258,28 @@ const createTemplate = async (values: {
   }
 }
 
+const askCopy = async (item: ImportTemplate) => {
+  const workspaceId = workspaceStore.currentWorkspaceId
+  if (!workspaceId) return
+  connections.value = await jiraApi.listConnections(workspaceId)
+  copyingTemplate.value = item
+  copyOpen.value = true
+}
+
+const copyTemplate = async (values: { name: string; jira_connection_id?: string }) => {
+  if (!copyingTemplate.value) return
+  copying.value = true
+  try {
+    const copied = await handleCopy(copyingTemplate.value.id, values)
+    if (copied) {
+      copyOpen.value = false
+      router.push(`/workspace/templates/${copied.id}`)
+    }
+  } finally {
+    copying.value = false
+  }
+}
+
 const askDelete = (item: ImportTemplate) => {
   deleting.value = item
   deleteOpen.value = true
@@ -249,6 +308,9 @@ onMounted(async () => {
 .templates-page__actions {
   display: flex;
   gap: 12px;
+}
+.templates-page__filter {
+  margin-bottom: 16px;
 }
 .templates-page__header {
   justify-content: space-between;
