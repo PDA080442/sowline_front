@@ -20,6 +20,13 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     () => currentRole.value === 'Owner' || currentRole.value === 'Admin',
   )
 
+  const canManageSources = computed(
+    () =>
+      currentRole.value === 'Owner' ||
+      currentRole.value === 'Admin' ||
+      currentRole.value === 'Editor',
+  )
+
   const setWorkspaces = (items: WorkspaceListItem[]) => {
     workspaces.value = items
   }
@@ -78,6 +85,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     currentRole,
     selectedWorkspace,
     isWorkspaceAdmin,
+    canManageSources,
     setWorkspaces,
     setCurrentWorkspace,
     clearCurrentWorkspace,

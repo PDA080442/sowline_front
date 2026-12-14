@@ -3,6 +3,7 @@ export { useAuthApi } from './useAuthApi'
 export { useHealthApi } from './useHealthApi'
 export { CONNECTION_GUIDE_SLUG, useJiraApi } from './useJiraApi'
 export { useProfileApi } from './useProfileApi'
+export { useSourcesApi } from './useSourcesApi'
 export { useWorkspaceApi } from './useWorkspaceApi'
 
 export { ApiRequestError, isApiRequestError, parseApiError } from '@/api/client'

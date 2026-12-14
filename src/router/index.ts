@@ -53,6 +53,18 @@ const router = createRouter({
       component: () => import('@/views/workspace/WorkspaceMembersPage.vue'),
     },
     {
+      path: '/workspace/sources',
+      name: 'workspace-sources',
+      meta: { requiresAuth: true, requiresWorkspace: true },
+      component: () => import('@/views/workspace/SourcesPage.vue'),
+    },
+    {
+      path: '/workspace/sources/:kind/:sourceId',
+      name: 'workspace-source-detail',
+      meta: { requiresAuth: true, requiresWorkspace: true },
+      component: () => import('@/views/workspace/SourceDetailPage.vue'),
+    },
+    {
       path: '/workspace/jira',
       name: 'workspace-jira',
       meta: { requiresAuth: true, requiresWorkspace: true },

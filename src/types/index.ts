@@ -60,6 +60,36 @@ export type {
 } from './jira'
 
 export type {
+  ActiveSnapshotSummary,
+  AppliedPresetSummary,
+  CsvDelimiterChoice,
+  GoogleSheetSource,
+  GoogleSheetSourceListItem,
+  GoogleSheetTab,
+  PresetBinding,
+  PresetBindingStatus,
+  PresetSettings,
+  PresetSourceType,
+  RefreshRunStatus,
+  RefreshTrigger,
+  SnapshotCompareResult,
+  SnapshotCompareSummary,
+  SourceAcceptedResponse,
+  SourceColumn,
+  SourceFile,
+  SourceFileListItem,
+  SourceFileType,
+  SourceParseStatus,
+  SourceParseWarning,
+  SourcePreset,
+  SourcePresetCreate,
+  SourcePresetListItem,
+  SourceRefreshRun,
+  SourceSheet,
+  SourceSnapshotListItem,
+} from './sources'
+
+export type {
   AcceptWorkspaceInviteRequest,
   AcceptWorkspaceInviteResponse,
   CreateWorkspaceInviteRequest,
