@@ -24,6 +24,9 @@ export type ApiErrorCode =
   | 'NOT_FOUND'
   | 'SYNC_IN_PROGRESS'
   | 'PARSE_IN_PROGRESS'
+  | 'VERSION_NOT_EDITABLE'
+  | 'PUBLISH_REQUIRES_REVIEW'
+  | 'MIGRATION_CONFIRMATION_REQUIRED'
 
 export type FieldErrors = Record<string, string[]>
 

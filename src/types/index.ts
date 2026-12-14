@@ -90,6 +90,30 @@ export type {
 } from './sources'
 
 export type {
+  CompatibilityStatus,
+  ConnectionFieldHints,
+  FieldHint,
+  ImportTemplate,
+  ImportTemplateCreate,
+  ImportTemplateUpdate,
+  IssueTypeFieldHints,
+  LibraryStatus,
+  MappingSourceKind,
+  MappingWrite,
+  ReviewDecision,
+  RuleWrite,
+  TemplateFieldMapping,
+  TemplateRule,
+  TemplateSourceType,
+  TemplateValidation,
+  TemplateVersion,
+  TemplateVersionStatus,
+  TemplateVersionSummary,
+  TransformCatalogItem,
+  ValidationIssue,
+} from './templates'
+
+export type {
   AcceptWorkspaceInviteRequest,
   AcceptWorkspaceInviteResponse,
   CreateWorkspaceInviteRequest,

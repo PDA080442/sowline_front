@@ -4,6 +4,7 @@ export { useHealthApi } from './useHealthApi'
 export { CONNECTION_GUIDE_SLUG, useJiraApi } from './useJiraApi'
 export { useProfileApi } from './useProfileApi'
 export { useSourcesApi } from './useSourcesApi'
+export { useTemplatesApi } from './useTemplatesApi'
 export { useWorkspaceApi } from './useWorkspaceApi'
 
 export { ApiRequestError, isApiRequestError, parseApiError } from '@/api/client'
