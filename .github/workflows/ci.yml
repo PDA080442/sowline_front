@@ -22,3 +22,9 @@ jobs:
       - run: npx playwright test --project=chromium
         env:
           CI: true
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t sowline-front:ci .
