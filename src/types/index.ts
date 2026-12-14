@@ -125,6 +125,18 @@ export type {
 } from './templates'
 
 export type {
+  AppNotification,
+  AuditLogEntry,
+  DiscussionComment,
+  DuplicateMatch,
+  DuplicateReport,
+  DuplicateReportItem,
+  EditLock,
+  ImportHistoryItem,
+  PublishWindow,
+} from './history'
+
+export type {
   ImportJob,
   ImportJobCreate,
   ImportJobKind,

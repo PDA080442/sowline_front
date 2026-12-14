@@ -125,6 +125,7 @@ const importItems = [
   { title: 'Дашборд', icon: 'mdi-view-dashboard-outline', to: '/' },
   { title: 'Источники', icon: 'mdi-table-arrow-right', to: '/workspace/sources' },
   { title: 'Шаблоны', icon: 'mdi-file-document-outline', to: '/workspace/templates' },
+  { title: 'История', icon: 'mdi-history', to: '/workspace/history' },
 ]
 
 const workspaceItems = [
