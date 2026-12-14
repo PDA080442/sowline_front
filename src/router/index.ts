@@ -53,6 +53,12 @@ const router = createRouter({
       component: () => import('@/views/workspace/WorkspaceMembersPage.vue'),
     },
     {
+      path: '/notifications/preferences',
+      name: 'notification-preferences',
+      meta: { requiresAuth: true },
+      component: () => import('@/views/workspace/NotificationPreferencesPage.vue'),
+    },
+    {
       path: '/notifications',
       name: 'notifications',
       meta: { requiresAuth: true },
