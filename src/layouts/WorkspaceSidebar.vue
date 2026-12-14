@@ -123,7 +123,7 @@ const importItems = [
   { title: 'Создать импорт', icon: 'mdi-plus-box-outline', to: undefined },
   { title: 'Импорты', icon: 'mdi-format-list-bulleted', to: '/' },
   { title: 'Источники', icon: 'mdi-table-arrow-right', to: '/workspace/sources' },
-  { title: 'Шаблоны', icon: 'mdi-file-document-outline', to: undefined },
+  { title: 'Шаблоны', icon: 'mdi-file-document-outline', to: '/workspace/templates' },
 ]
 
 const workspaceItems = [

@@ -1,0 +1,91 @@
+import type {
+  ApiUuid,
+  ConnectionFieldHints,
+  ImportTemplate,
+  ImportTemplateCreate,
+  ImportTemplateUpdate,
+  RuleWrite,
+  TemplateValidation,
+  TemplateVersion,
+  TemplateVersionSummary,
+  TransformCatalogItem,
+} from '@/types'
+
+import { useApi } from './useApi'
+
+/** Import template API from sowline_back `JI-25-templates-and-mapping`. */
+export function useTemplatesApi() {
+  const api = useApi('/api/workspaces')
+
+  const templates = (workspaceId: ApiUuid, templateId?: ApiUuid) =>
+    templateId
+      ? `/${workspaceId}/import-templates/${templateId}`
+      : `/${workspaceId}/import-templates`
+
+  const version = (workspaceId: ApiUuid, templateId: ApiUuid, versionId?: ApiUuid) =>
+    versionId
+      ? `${templates(workspaceId, templateId)}/versions/${versionId}`
+      : `${templates(workspaceId, templateId)}/versions`
+
+  return {
+    listTemplates: (workspaceId: ApiUuid) =>
+      api.get<ImportTemplate[]>(`${templates(workspaceId)}/`),
+
+    createTemplate: (workspaceId: ApiUuid, body: ImportTemplateCreate) =>
+      api.post<ImportTemplate>(`${templates(workspaceId)}/`, body),
+
+    getTemplate: (workspaceId: ApiUuid, templateId: ApiUuid) =>
+      api.get<ImportTemplate>(`${templates(workspaceId, templateId)}/`),
+
+    updateTemplate: (workspaceId: ApiUuid, templateId: ApiUuid, body: ImportTemplateUpdate) =>
+      api.patch<ImportTemplate>(`${templates(workspaceId, templateId)}/`, body),
+
+    deactivateTemplate: (workspaceId: ApiUuid, templateId: ApiUuid) =>
+      api.post<ImportTemplate>(`${templates(workspaceId, templateId)}/deactivate/`),
+
+    listVersions: (workspaceId: ApiUuid, templateId: ApiUuid) =>
+      api.get<TemplateVersionSummary[]>(`${version(workspaceId, templateId)}/`),
+
+    createVersion: (
+      workspaceId: ApiUuid,
+      templateId: ApiUuid,
+      body: { note?: string; source_version_id?: string },
+    ) => api.post<TemplateVersion>(`${version(workspaceId, templateId)}/`, body),
+
+    getVersion: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
+      api.get<TemplateVersion>(`${version(workspaceId, templateId, versionId)}/`),
+
+    replaceRules: (
+      workspaceId: ApiUuid,
+      templateId: ApiUuid,
+      versionId: ApiUuid,
+      rules: RuleWrite[],
+    ) =>
+      api.put<TemplateVersion>(`${version(workspaceId, templateId, versionId)}/rules/`, { rules }),
+
+    validateVersion: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
+      api.post<TemplateValidation>(`${version(workspaceId, templateId, versionId)}/validate/`),
+
+    publishVersion: (
+      workspaceId: ApiUuid,
+      templateId: ApiUuid,
+      versionId: ApiUuid,
+      body?: { confirm_migration?: boolean },
+    ) =>
+      api.post<TemplateVersion>(
+        `${version(workspaceId, templateId, versionId)}/publish/`,
+        body ?? {},
+      ),
+
+    submitReview: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid) =>
+      api.post<TemplateVersion>(`${version(workspaceId, templateId, versionId)}/submit-review/`),
+
+    fieldHints: (workspaceId: ApiUuid, connectionId: ApiUuid) =>
+      api.get<ConnectionFieldHints>(
+        `/${workspaceId}/jira-connections/${connectionId}/field-hints/`,
+      ),
+
+    transformCatalog: (workspaceId: ApiUuid) =>
+      api.get<TransformCatalogItem[]>(`/${workspaceId}/transform-catalog/`),
+  }
+}

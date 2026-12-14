@@ -59,6 +59,14 @@ export function useApi(basePath = '') {
     })
   }
 
+  function put<T>(path: string, data?: unknown, options?: ApiCallOptions): Promise<T> {
+    return request<T>(path, {
+      method: 'put',
+      data,
+      headers: options?.headers,
+    })
+  }
+
   function del<T = void>(path: string, options?: ApiCallOptions): Promise<T> {
     return request<T>(path, {
       method: 'delete',
@@ -81,6 +89,7 @@ export function useApi(basePath = '') {
     get,
     post,
     patch,
+    put,
     delete: del,
     call,
     request,
