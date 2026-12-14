@@ -17,6 +17,17 @@
           </div>
         </div>
         <p v-if="job.error_message" class="import-job__error" role="alert">{{ job.error_message }}</p>
+        <ImportPublishPanel
+          :plan="plan"
+          :can-edit="canEdit"
+          :can-publish="job.kind === 'dry_run' && !isJobActive(job.status)"
+          :publishing="publishing"
+          :rerunning="rerunning"
+          :jira-base-url="jiraBaseUrl"
+          :sandbox="job.sandbox_project_key"
+          @publish="publish"
+          @rerun-failed="rerunFailed"
+        />
 
         <section aria-labelledby="plan-title">
           <h2 id="plan-title">Будущий backlog</h2>
@@ -95,22 +106,30 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import PageErrorState from '@/components/common/PageErrorState.vue'
+import ImportPublishPanel from '@/components/imports/ImportPublishPanel.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
 import ImportsSkeleton from '@/components/imports/ImportsSkeleton.vue'
+import { useJiraApi, useTemplatesApi } from '@/composables/Requests'
 import { useImports } from '@/composables/useImports'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { IMPORT_POLL_MS, buildPlanTree, filterErrors, flattenPlan, getImportLabel, getStageLabel, isJobActive } from '@/models/imports'
 import { formatSourceDateTime } from '@/models/sources'
 import { useWorkspaceStore } from '@/stores/workspace'
+import type { PublishStrategy } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
 const workspaceStore = useWorkspaceStore()
 const { handleFetchWorkspaces } = useWorkspace()
-const { job, rows, plan, errors, detailLoading, detailError, handleFetchJob, handleCreateDryRun } = useImports()
+const jiraApi = useJiraApi()
+const templatesApi = useTemplatesApi()
+const { job, rows, plan, errors, detailLoading, detailError, handleFetchJob, handleCreateDryRun, handlePublish, handleRerun } = useImports()
 const severity = ref('')
 const restarting = ref(false)
+const publishing = ref(false)
+const rerunning = ref(false)
+const jiraBaseUrl = ref('')
 const jobId = computed(() => String(route.params.jobId ?? ''))
 const canEdit = computed(() => workspaceStore.canManageSources)
 const planTree = computed(() => buildPlanTree(plan.value))
@@ -123,12 +142,39 @@ const stop = () => {
   timer = null
 }
 
-const load = () => handleFetchJob(jobId.value)
+const load = async () => {
+  const loaded = await handleFetchJob(jobId.value)
+  const workspaceId = workspaceStore.currentWorkspaceId
+  if (!loaded || !workspaceId) return
+  const template = await templatesApi.getTemplate(workspaceId, loaded.template_id)
+  const connections = await jiraApi.listConnections(workspaceId)
+  jiraBaseUrl.value = connections.find((item) => item.id === template.jira_connection_id)?.base_url ?? ''
+}
 
 watch(() => job.value?.status, (status) => {
   stop()
   if (status && isJobActive(status)) timer = setInterval(() => handleFetchJob(jobId.value, true), IMPORT_POLL_MS)
 })
+
+const publish = async (strategy: PublishStrategy) => {
+  publishing.value = true
+  try {
+    const published = await handlePublish(jobId.value, strategy)
+    if (published) router.push(`/workspace/imports/${published.id}`)
+  } finally {
+    publishing.value = false
+  }
+}
+
+const rerunFailed = async () => {
+  rerunning.value = true
+  try {
+    const created = await handleRerun(jobId.value, { failed_only: true })
+    if (created) router.push(`/workspace/imports/${created.id}`)
+  } finally {
+    rerunning.value = false
+  }
+}
 
 const restart = async () => {
   if (!job.value) return
