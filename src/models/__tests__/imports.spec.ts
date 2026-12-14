@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildPlanTree, filterErrors, flattenPlan, groupErrorsByCode } from '@/models/imports'
+import { buildPlanTree, filterErrors, flattenPlan, groupErrorsByCode, isJobActive } from '@/models/imports'
 import type { ImportValidationError, PublishPlanItem } from '@/types'
 
 const item = (patch: Partial<PublishPlanItem>): PublishPlanItem => ({
@@ -45,5 +45,13 @@ describe('import plan helpers', () => {
     ] satisfies ImportValidationError[]
     expect(filterErrors(errors, 'error')).toHaveLength(1)
     expect(groupErrorsByCode(errors)[0]?.items).toHaveLength(2)
+  })
+
+  it('treats queued and running jobs as still in progress', () => {
+    expect(isJobActive('queued')).toBe(true)
+    expect(isJobActive('running')).toBe(true)
+    expect(isJobActive('succeeded')).toBe(false)
+    expect(isJobActive('failed')).toBe(false)
+    expect(isJobActive('cancelled')).toBe(false)
   })
 })
