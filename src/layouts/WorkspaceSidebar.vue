@@ -120,8 +120,9 @@ const route = useRoute()
 const isExpanded = inject<Ref<boolean>>('sidebarExpanded', ref(false))
 
 const importItems = [
-  { title: 'Создать импорт', icon: 'mdi-plus-box-outline', to: undefined },
-  { title: 'Импорты', icon: 'mdi-format-list-bulleted', to: '/' },
+  { title: 'Создать импорт', icon: 'mdi-plus-box-outline', to: '/workspace/imports?create=1' },
+  { title: 'Импорты', icon: 'mdi-format-list-bulleted', to: '/workspace/imports' },
+  { title: 'Дашборд', icon: 'mdi-view-dashboard-outline', to: '/' },
   { title: 'Источники', icon: 'mdi-table-arrow-right', to: '/workspace/sources' },
   { title: 'Шаблоны', icon: 'mdi-file-document-outline', to: '/workspace/templates' },
 ]

@@ -125,6 +125,26 @@ export type {
 } from './templates'
 
 export type {
+  ImportJob,
+  ImportJobCreate,
+  ImportJobKind,
+  ImportJobProgress,
+  ImportJobStage,
+  ImportJobStatus,
+  ImportRow,
+  ImportSchedule,
+  ImportScheduleCreate,
+  ImportValidationError,
+  PlanItemAction,
+  PlanItemStatus,
+  PublishDiff,
+  PublishDiffItem,
+  PublishPlanItem,
+  PublishStrategy,
+  ScheduleTrigger,
+} from './imports'
+
+export type {
   AcceptWorkspaceInviteRequest,
   AcceptWorkspaceInviteResponse,
   CreateWorkspaceInviteRequest,

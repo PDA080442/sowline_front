@@ -1,0 +1,165 @@
+<template>
+  <AppLayout>
+    <div class="import-job">
+      <v-btn variant="text" class="text-none" prepend-icon="mdi-arrow-left" to="/workspace/imports">К прогонам</v-btn>
+      <ImportsSkeleton v-if="detailLoading && !job" />
+      <PageErrorState v-else-if="detailError" :description="detailError" @retry="load" />
+      <template v-else-if="job">
+        <div class="import-job__header">
+          <div>
+            <h1>{{ getImportLabel(job.kind) }}</h1>
+            <p>{{ getStageLabel(job.stage) }} · {{ formatSourceDateTime(job.created_at) }}</p>
+          </div>
+          <div class="import-job__actions">
+            <ImportStatusBadge :status="job.status" />
+            <v-btn v-if="job.template_id" variant="outlined" class="text-none" :to="`/workspace/templates/${job.template_id}`">Исправить шаблон</v-btn>
+            <v-btn v-if="canEdit" color="primary" class="text-none" :loading="restarting" @click="restart">Перезапустить dry-run</v-btn>
+          </div>
+        </div>
+        <p v-if="job.error_message" class="import-job__error" role="alert">{{ job.error_message }}</p>
+
+        <section aria-labelledby="plan-title">
+          <h2 id="plan-title">Будущий backlog</h2>
+          <p v-if="planTree.length === 0">План появится, когда предпросмотр закончит разбор строк.</p>
+          <ul v-else class="import-job__tree">
+            <li v-for="node in flatPlan" :key="node.id" :style="{ paddingLeft: `${node.depth * 20}px` }">
+              <ImportStatusBadge :status="node.action" />
+              <strong>{{ node.issue_type_name || 'Задача' }}</strong>
+              <span>{{ node.local_key || `строка ${node.row_index}` }}</span>
+              <span v-if="node.parent_key" class="import-job__muted">родитель {{ node.parent_key }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="errors-title">
+          <div class="import-job__header">
+            <h2 id="errors-title">Ошибки и предупреждения</h2>
+            <v-btn-toggle v-model="severity" mandatory density="compact" divided>
+              <v-btn value="" class="text-none">Все</v-btn>
+              <v-btn value="error" class="text-none">Ошибки</v-btn>
+              <v-btn value="warning" class="text-none">Предупреждения</v-btn>
+            </v-btn-toggle>
+          </div>
+          <p v-if="visibleErrors.length === 0">Замечаний с этим фильтром нет.</p>
+          <div v-else class="table-scroll">
+            <v-table aria-label="Ошибки предпросмотра">
+              <thead>
+                <tr>
+                  <th scope="col">Строка</th>
+                  <th scope="col">Поле</th>
+                  <th scope="col">Сообщение</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in visibleErrors" :key="item.id">
+                  <td>{{ item.row_index ?? '—' }}</td>
+                  <td>{{ item.field || item.code }}</td>
+                  <td>{{ item.message }}</td>
+                </tr>
+              </tbody>
+            </v-table>
+          </div>
+        </section>
+
+        <section aria-labelledby="rows-title">
+          <h2 id="rows-title">Строки источника</h2>
+          <p v-if="rows.length === 0">Строки ещё не сопоставлены.</p>
+          <div v-else class="table-scroll">
+            <v-table aria-label="Строки предпросмотра">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Тип</th>
+                  <th scope="col">Ключ</th>
+                  <th scope="col">Совпала</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in rows" :key="row.id">
+                  <td>{{ row.row_index }}</td>
+                  <td>{{ row.issue_type_name || '—' }}</td>
+                  <td>{{ row.local_key || '—' }}</td>
+                  <td>{{ row.matched ? 'Да' : 'Нет' }}</td>
+                </tr>
+              </tbody>
+            </v-table>
+          </div>
+        </section>
+      </template>
+    </div>
+  </AppLayout>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import PageErrorState from '@/components/common/PageErrorState.vue'
+import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
+import ImportsSkeleton from '@/components/imports/ImportsSkeleton.vue'
+import { useImports } from '@/composables/useImports'
+import { useWorkspace } from '@/composables/useWorkspace'
+import AppLayout from '@/layouts/AppLayout.vue'
+import { IMPORT_POLL_MS, buildPlanTree, filterErrors, flattenPlan, getImportLabel, getStageLabel, isJobActive } from '@/models/imports'
+import { formatSourceDateTime } from '@/models/sources'
+import { useWorkspaceStore } from '@/stores/workspace'
+
+const route = useRoute()
+const router = useRouter()
+const workspaceStore = useWorkspaceStore()
+const { handleFetchWorkspaces } = useWorkspace()
+const { job, rows, plan, errors, detailLoading, detailError, handleFetchJob, handleCreateDryRun } = useImports()
+const severity = ref('')
+const restarting = ref(false)
+const jobId = computed(() => String(route.params.jobId ?? ''))
+const canEdit = computed(() => workspaceStore.canManageSources)
+const planTree = computed(() => buildPlanTree(plan.value))
+const flatPlan = computed(() => flattenPlan(planTree.value))
+const visibleErrors = computed(() => filterErrors(errors.value, severity.value))
+let timer: ReturnType<typeof setInterval> | null = null
+
+const stop = () => {
+  if (timer) clearInterval(timer)
+  timer = null
+}
+
+const load = () => handleFetchJob(jobId.value)
+
+watch(() => job.value?.status, (status) => {
+  stop()
+  if (status && isJobActive(status)) timer = setInterval(() => handleFetchJob(jobId.value, true), IMPORT_POLL_MS)
+})
+
+const restart = async () => {
+  if (!job.value) return
+  restarting.value = true
+  try {
+    const created = await handleCreateDryRun({
+      template_id: job.value.template_id,
+      version_id: job.value.template_version_id,
+      snapshot_id: job.value.snapshot_id,
+      kind: 'dry_run',
+    })
+    if (created) router.push(`/workspace/imports/${created.id}`)
+  } finally {
+    restarting.value = false
+  }
+}
+
+onMounted(async () => {
+  if (workspaceStore.workspaces.length === 0) await handleFetchWorkspaces()
+  await workspaceStore.resolveCurrentRole()
+  await load()
+})
+onUnmounted(stop)
+</script>
+
+<style scoped>
+.import-job h1, .import-job h2 { margin: 16px 0 8px; color: #1c1917; }
+.import-job p, .import-job__muted { color: #78716c; }
+.import-job__header, .import-job__actions { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.import-job__error { padding: 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; }
+.import-job__tree { list-style: none; margin: 0; padding: 0; }
+.import-job__tree li { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f4; }
+@media (max-width: 800px) { .import-job__header { flex-direction: column; align-items: stretch; } }
+</style>
