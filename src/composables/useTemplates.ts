@@ -28,6 +28,7 @@ export const useTemplates = () => {
   const { showSuccess, showError } = useAppNotify()
 
   const templates = ref<ImportTemplate[]>([])
+  const library = ref<ImportTemplate[]>([])
   const template = ref<ImportTemplate | null>(null)
   const versions = ref<TemplateVersionSummary[]>([])
   const version = ref<TemplateVersion | null>(null)
@@ -236,6 +237,66 @@ export const useTemplates = () => {
     }
   }
 
+  const handleFetchLibrary = async (params?: { q?: string; project_key?: string }) => {
+    const id = workspaceId()
+    if (!id) {
+      error.value = 'Выберите workspace'
+      return
+    }
+    error.value = ''
+    loading.value = true
+    try {
+      library.value = await templatesApi.listLibrary(id, params)
+    } catch (err) {
+      if (!redirectIfWorkspaceMissing(err)) {
+        applyApiError(err, (message) => {
+          error.value = message
+        }, () => undefined, 'Не удалось загрузить библиотеку')
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const handleShare = async (templateId: string, body: { featured?: boolean; recommended?: boolean } = {}) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const updated = await templatesApi.shareTemplate(id, templateId, body)
+      showSuccess('Шаблон опубликован в библиотеке')
+      return updated
+    } catch (err) {
+      reportMutation(err, 'Не удалось открыть шаблон для команды')
+      return null
+    }
+  }
+
+  const handleUnshare = async (templateId: string) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const updated = await templatesApi.unshareTemplate(id, templateId)
+      showSuccess('Шаблон убран из библиотеки')
+      return updated
+    } catch (err) {
+      reportMutation(err, 'Не удалось убрать шаблон из библиотеки')
+      return null
+    }
+  }
+
+  const handleFork = async (templateId: string, name: string) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const forked = await templatesApi.forkTemplate(id, templateId, name)
+      showSuccess('Форк создан', 'Исходный шаблон не изменился.')
+      return forked
+    } catch (err) {
+      reportMutation(err, 'Не удалось сделать форк')
+      return null
+    }
+  }
+
   const handleCopy = async (
     templateId: string,
     body: { name: string; description?: string; jira_connection_id?: string },
@@ -393,6 +454,7 @@ export const useTemplates = () => {
 
   return {
     templates,
+    library,
     template,
     versions,
     version,
@@ -416,6 +478,10 @@ export const useTemplates = () => {
     handleValidate,
     handlePublish,
     handleSubmitReview,
+    handleFetchLibrary,
+    handleShare,
+    handleUnshare,
+    handleFork,
     handleCopy,
     handleUpdateNote,
     handleReview,

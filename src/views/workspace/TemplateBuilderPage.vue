@@ -62,6 +62,22 @@
             >
               Опубликовать
             </v-btn>
+            <v-btn
+              v-if="canEdit && template.library_status !== 'shared'"
+              variant="outlined"
+              class="text-none"
+              @click="share"
+            >
+              В библиотеку
+            </v-btn>
+            <v-btn
+              v-if="canEdit && template.library_status === 'shared'"
+              variant="text"
+              class="text-none"
+              @click="unshare"
+            >
+              Убрать из библиотеки
+            </v-btn>
           </div>
         </div>
 
@@ -159,6 +175,8 @@ const {
   handleArchive,
   handlePreviewRow,
   handleCoverage,
+  handleShare,
+  handleUnshare,
 } = useTemplates()
 
 const rules = ref<RuleDraft[]>([])
@@ -259,6 +277,21 @@ const addComment = async (body: string) => {
 
 const compare = async (left: string, right: string) => {
   await handleCompare(left, right)
+}
+
+const share = async () => {
+  if (!template.value) return
+  const updated = await handleShare(
+    template.value.id,
+    canPublish.value ? { featured: true, recommended: true } : {},
+  )
+  if (updated) template.value = updated
+}
+
+const unshare = async () => {
+  if (!template.value) return
+  const updated = await handleUnshare(template.value.id)
+  if (updated) template.value = updated
 }
 
 const loadCoverage = async () => {
