@@ -42,6 +42,7 @@
       tabindex="-1"
       aria-label="Основное содержимое"
     >
+      <NotificationBell />
       <slot />
     </main>
   </div>
@@ -51,6 +52,7 @@
 import { provide, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
+import NotificationBell from '@/components/common/NotificationBell.vue'
 import SkipToContentLink from '@/components/common/SkipToContentLink.vue'
 import { useMobileLayout } from '@/composables/useMobileLayout'
 import AppSidebarShell from '@/layouts/AppSidebarShell.vue'
