@@ -62,6 +62,21 @@ export function useTemplatesApi() {
     updateVersionNote: (workspaceId: ApiUuid, templateId: ApiUuid, versionId: ApiUuid, note: string) =>
       api.patch<TemplateVersion>(`${version(workspaceId, templateId, versionId)}/`, { note }),
 
+    listLibrary: (workspaceId: ApiUuid, params?: { q?: string; project_key?: string }) =>
+      api.get<ImportTemplate[]>(`/${workspaceId}/template-library/`, { params }),
+
+    shareTemplate: (
+      workspaceId: ApiUuid,
+      templateId: ApiUuid,
+      body: { featured?: boolean; recommended?: boolean } = {},
+    ) => api.post<ImportTemplate>(`${templates(workspaceId, templateId)}/share/`, body),
+
+    unshareTemplate: (workspaceId: ApiUuid, templateId: ApiUuid) =>
+      api.post<ImportTemplate>(`${templates(workspaceId, templateId)}/unshare/`),
+
+    forkTemplate: (workspaceId: ApiUuid, templateId: ApiUuid, name: string) =>
+      api.post<ImportTemplate>(`${templates(workspaceId, templateId)}/fork/`, { name }),
+
     copyTemplate: (
       workspaceId: ApiUuid,
       templateId: ApiUuid,

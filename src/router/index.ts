@@ -59,6 +59,12 @@ const router = createRouter({
       component: () => import('@/views/workspace/TemplatesPage.vue'),
     },
     {
+      path: '/workspace/templates/library',
+      name: 'workspace-template-library',
+      meta: { requiresAuth: true, requiresWorkspace: true },
+      component: () => import('@/views/workspace/TemplateLibraryPage.vue'),
+    },
+    {
       path: '/workspace/templates/:templateId',
       name: 'workspace-template-builder',
       meta: { requiresAuth: true, requiresWorkspace: true },

@@ -20,6 +20,9 @@
           >
             Как устроен конструктор
           </v-btn>
+          <v-btn variant="outlined" class="text-none" prepend-icon="mdi-bookshelf" to="/workspace/templates/library">
+            Библиотека
+          </v-btn>
           <v-btn
             v-if="canEdit"
             color="primary"
