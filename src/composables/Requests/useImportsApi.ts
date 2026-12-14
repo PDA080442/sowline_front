@@ -3,6 +3,8 @@ import type {
   ImportJob,
   ImportJobCreate,
   ImportRow,
+  ImportSchedule,
+  ImportScheduleCreate,
   ImportValidationError,
   ImportJobProgress,
   PublishDiff,
@@ -19,6 +21,12 @@ export function useImportsApi() {
     jobId ? `/${workspaceId}/import-jobs/${jobId}` : `/${workspaceId}/import-jobs`
 
   return {
+    listSchedules: (workspaceId: ApiUuid) =>
+      api.get<ImportSchedule[]>(`/${workspaceId}/import-schedules/`),
+
+    createSchedule: (workspaceId: ApiUuid, body: ImportScheduleCreate) =>
+      api.post<ImportSchedule>(`/${workspaceId}/import-schedules/`, body),
+
     listJobs: (workspaceId: ApiUuid, templateId?: ApiUuid) =>
       api.get<ImportJob[]>(`${jobs(workspaceId)}/`, {
         params: templateId ? { template_id: templateId } : undefined,
