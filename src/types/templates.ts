@@ -173,3 +173,20 @@ export interface TransformCatalogItem {
   params: string[]
   description: string
 }
+
+export interface ReviewComment {
+  id: ApiUuid
+  author_id: ApiUuid | null
+  body: string
+  created_at: IsoDateTimeString
+}
+
+export interface VersionCompare {
+  left_version_id: ApiUuid
+  right_version_id: ApiUuid
+  left_version_number: number
+  right_version_number: number
+  added_rules: string[]
+  removed_rules: string[]
+  changed_rules: Array<{ name?: string; fields?: string[] }>
+}

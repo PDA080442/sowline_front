@@ -11,9 +11,11 @@ import type {
   ImportTemplate,
   ImportTemplateCreate,
   TemplateValidation,
+  ReviewComment,
   TemplateVersion,
   TemplateVersionSummary,
   TransformCatalogItem,
+  VersionCompare,
 } from '@/types'
 import { applyApiError } from '@/utils/apiErrors'
 
@@ -30,6 +32,8 @@ export const useTemplates = () => {
   const hints = ref<ConnectionFieldHints | null>(null)
   const catalog = ref<TransformCatalogItem[]>([])
   const validation = ref<TemplateValidation | null>(null)
+  const comments = ref<ReviewComment[]>([])
+  const compareResult = ref<VersionCompare | null>(null)
   const loading = ref(false)
   const detailLoading = ref(false)
   const error = ref('')
@@ -228,6 +232,120 @@ export const useTemplates = () => {
     }
   }
 
+  const handleCopy = async (
+    templateId: string,
+    body: { name: string; description?: string; jira_connection_id?: string },
+  ) => {
+    const id = workspaceId()
+    if (!id) return null
+    fieldErrors.value = {}
+    try {
+      const copied = await templatesApi.copyTemplate(id, templateId, body)
+      showSuccess('Шаблон скопирован')
+      return copied
+    } catch (err) {
+      reportMutation(err, 'Не удалось скопировать шаблон')
+      return null
+    }
+  }
+
+  const handleUpdateNote = async (note: string) => {
+    const id = workspaceId()
+    if (!id || !template.value || !version.value) return null
+    try {
+      version.value = await templatesApi.updateVersionNote(
+        id,
+        template.value.id,
+        version.value.id,
+        note,
+      )
+      showSuccess('Заметка версии сохранена')
+      return version.value
+    } catch (err) {
+      reportMutation(err, 'Не удалось сохранить заметку')
+      return null
+    }
+  }
+
+  const handleReview = async (decision: 'approved' | 'rejected', comment: string) => {
+    const id = workspaceId()
+    if (!id || !template.value || !version.value) return null
+    try {
+      version.value = await templatesApi.reviewVersion(id, template.value.id, version.value.id, {
+        decision,
+        comment,
+      })
+      showSuccess(
+        decision === 'approved' ? 'Версия одобрена и опубликована' : 'Версия возвращена в черновик',
+      )
+      return version.value
+    } catch (err) {
+      reportMutation(err, 'Не удалось сохранить решение ревью')
+      return null
+    }
+  }
+
+  const handleCreateVersion = async (note = '') => {
+    const id = workspaceId()
+    if (!id || !template.value || !version.value) return null
+    try {
+      version.value = await templatesApi.createVersion(id, template.value.id, {
+        note,
+        source_version_id: version.value.id,
+      })
+      versions.value = await templatesApi.listVersions(id, template.value.id)
+      showSuccess('Новый черновик создан')
+      return version.value
+    } catch (err) {
+      reportMutation(err, 'Не удалось создать версию')
+      return null
+    }
+  }
+
+  const handleFetchComments = async () => {
+    const id = workspaceId()
+    if (!id || !template.value || !version.value) return
+    comments.value = await templatesApi.listComments(id, template.value.id, version.value.id)
+  }
+
+  const handleAddComment = async (body: string) => {
+    const id = workspaceId()
+    if (!id || !template.value || !version.value) return null
+    try {
+      const created = await templatesApi.addComment(id, template.value.id, version.value.id, body)
+      comments.value = [...comments.value, created]
+      return created
+    } catch (err) {
+      reportMutation(err, 'Не удалось добавить комментарий')
+      return null
+    }
+  }
+
+  const handleCompare = async (left: string, right: string) => {
+    const id = workspaceId()
+    if (!id || !template.value) return null
+    try {
+      compareResult.value = await templatesApi.compareVersions(id, template.value.id, left, right)
+      return compareResult.value
+    } catch (err) {
+      reportMutation(err, 'Не удалось сравнить версии')
+      return null
+    }
+  }
+
+  const handleArchive = async () => {
+    const id = workspaceId()
+    if (!id || !template.value || !version.value) return null
+    try {
+      version.value = await templatesApi.archiveVersion(id, template.value.id, version.value.id)
+      showSuccess('Версия архивирована')
+      return version.value
+    } catch (err) {
+      reportMutation(err, 'Не удалось архивировать версию')
+      return null
+    }
+  }
+
   const handleDeactivate = async (templateId: string) => {
     const id = workspaceId()
     if (!id) return false
@@ -250,6 +368,8 @@ export const useTemplates = () => {
     hints,
     catalog,
     validation,
+    comments,
+    compareResult,
     loading,
     detailLoading,
     error,
@@ -263,6 +383,14 @@ export const useTemplates = () => {
     handleValidate,
     handlePublish,
     handleSubmitReview,
+    handleCopy,
+    handleUpdateNote,
+    handleReview,
+    handleCreateVersion,
+    handleFetchComments,
+    handleAddComment,
+    handleCompare,
+    handleArchive,
     handleDeactivate,
   }
 }
