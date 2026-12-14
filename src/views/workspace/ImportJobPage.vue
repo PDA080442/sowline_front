@@ -198,10 +198,10 @@ const cancel = async () => {
   }
 }
 
-const publish = async (strategy: PublishStrategy) => {
+const publish = async (strategy: PublishStrategy, sandboxProjectKey = '') => {
   publishing.value = true
   try {
-    const published = await handlePublish(jobId.value, strategy)
+    const published = await handlePublish(jobId.value, strategy, sandboxProjectKey)
     if (published) router.push(`/workspace/imports/${published.id}`)
   } finally {
     publishing.value = false
