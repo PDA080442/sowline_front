@@ -4,7 +4,7 @@
       <h2 id="publish-title">Публикация</h2>
       <v-btn v-if="canEdit && canPublish" color="primary" class="text-none" @click="confirmOpen = true">Запустить импорт в Jira</v-btn>
     </div>
-    <p v-if="sandbox">Режим sandbox: проект {{ sandbox }}.</p>
+    <p v-if="sandbox" class="publish-panel__sandbox" role="status">Это sandbox-публикация в проект {{ sandbox }}, не боевой импорт.</p>
     <p v-if="created.length === 0">Созданные задачи появятся после публикации.</p>
     <ul v-else>
       <li v-for="item in created" :key="item.id">
@@ -25,9 +25,12 @@
         <h2>Опубликовать в Jira?</h2>
         <p>Будут созданы или обновлены задачи по плану предпросмотра. Стратегия: {{ strategyLabel }}.</p>
         <v-select v-model="strategy" :items="strategies" item-title="title" item-value="value" label="Стратегия" variant="outlined" />
+        <v-checkbox v-model="sandboxMode" label="Публикация в sandbox, не в боевой проект" hide-details />
+        <v-text-field v-if="sandboxMode" v-model="sandboxKey" label="Ключ тестового проекта" variant="outlined" hint="Боевая кнопка ниже не использует этот ключ" persistent-hint />
         <div class="publish-panel__actions">
           <v-btn variant="outlined" class="text-none" @click="confirmOpen = false">Отмена</v-btn>
-          <v-btn color="primary" class="text-none" :loading="publishing" @click="confirm">Опубликовать</v-btn>
+          <v-btn v-if="!sandboxMode" color="primary" class="text-none" :loading="publishing" @click="confirm(false)">Опубликовать в проект шаблона</v-btn>
+          <v-btn v-else color="warning" class="text-none" :loading="publishing" :disabled="!sandboxKey.trim()" @click="confirm(true)">Опубликовать в sandbox</v-btn>
         </div>
       </v-card>
     </v-dialog>
@@ -50,11 +53,13 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  publish: [strategy: PublishStrategy]
+  publish: [strategy: PublishStrategy, sandboxProjectKey: string]
   'rerun-failed': []
 }>()
 
 const confirmOpen = ref(false)
+const sandboxMode = ref(false)
+const sandboxKey = ref('')
 const strategy = ref<PublishStrategy>('upsert')
 const strategies = [
   { title: 'Создать или обновить', value: 'upsert' },
@@ -72,9 +77,11 @@ const issueUrl = (key: string) => {
   return `${props.jiraBaseUrl.replace(/\/$/, '')}/browse/${key}`
 }
 
-const confirm = () => {
+const confirm = (sandbox: boolean) => {
   confirmOpen.value = false
-  emit('publish', strategy.value)
+  emit('publish', strategy.value, sandbox ? sandboxKey.value.trim() : '')
+  sandboxMode.value = false
+  sandboxKey.value = ''
 }
 </script>
 
@@ -84,4 +91,5 @@ const confirm = () => {
 .publish-panel h2, .publish-panel h3 { margin: 0 0 8px; color: #1c1917; }
 .publish-panel li { display: flex; gap: 8px; padding: 6px 0; }
 .publish-panel a { color: #15803d; }
+.publish-panel__sandbox { padding: 10px 12px; border-radius: 10px; background: #fff7ed; color: #9a3412; }
 </style>
