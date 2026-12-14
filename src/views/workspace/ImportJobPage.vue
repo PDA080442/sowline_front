@@ -101,6 +101,7 @@
           </div>
         </section>
 
+        <DiscussionPanel :comments="discussion" :can-edit="canEdit" :error="discussionError" @send="sendDiscussion" />
         <section aria-labelledby="rows-title">
           <h2 id="rows-title">Строки источника</h2>
           <p v-if="rows.length === 0">Строки ещё не сопоставлены.</p>
@@ -134,6 +135,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import DiscussionPanel from '@/components/common/DiscussionPanel.vue'
 import PageErrorState from '@/components/common/PageErrorState.vue'
 import ImportDiffPanel from '@/components/imports/ImportDiffPanel.vue'
 import ImportProgressPanel from '@/components/imports/ImportProgressPanel.vue'
@@ -141,6 +143,7 @@ import ImportPublishPanel from '@/components/imports/ImportPublishPanel.vue'
 import ImportStatusBadge from '@/components/imports/ImportStatusBadge.vue'
 import ImportsSkeleton from '@/components/imports/ImportsSkeleton.vue'
 import { useJiraApi, useTemplatesApi } from '@/composables/Requests'
+import { useDiscussion } from '@/composables/useCollaboration'
 import { useImports } from '@/composables/useImports'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -165,6 +168,7 @@ const jiraBaseUrl = ref('')
 const cancelling = ref(false)
 const diffLoading = ref(false)
 const jobId = computed(() => String(route.params.jobId ?? ''))
+const { comments: discussion, error: discussionError, load: loadDiscussion, add: addDiscussion } = useDiscussion('import_job', () => jobId.value)
 const canEdit = computed(() => workspaceStore.canManageSources)
 const planTree = computed(() => buildPlanTree(plan.value))
 const flatPlan = computed(() => flattenPlan(planTree.value))
@@ -270,10 +274,13 @@ const restart = async () => {
   }
 }
 
+const sendDiscussion = (body: string) => addDiscussion(body)
+
 onMounted(async () => {
   if (workspaceStore.workspaces.length === 0) await handleFetchWorkspaces()
   await workspaceStore.resolveCurrentRole()
   await load()
+  await loadDiscussion()
 })
 onUnmounted(stop)
 </script>

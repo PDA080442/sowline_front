@@ -1,5 +1,6 @@
 export { useApi, type ApiCallOptions } from './useApi'
 export { useAuthApi } from './useAuthApi'
+export { useCollaborationApi } from './useCollaborationApi'
 export { useHealthApi } from './useHealthApi'
 export { useHistoryApi } from './useHistoryApi'
 export { useImportsApi } from './useImportsApi'
