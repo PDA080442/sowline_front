@@ -65,6 +65,12 @@ const router = createRouter({
       component: () => import('@/views/workspace/NotificationsPage.vue'),
     },
     {
+      path: '/workspace/sla',
+      name: 'workspace-sla',
+      meta: { requiresAuth: true, requiresWorkspace: true },
+      component: () => import('@/views/workspace/SlaPanelPage.vue'),
+    },
+    {
       path: '/workspace/history',
       name: 'workspace-history',
       meta: { requiresAuth: true, requiresWorkspace: true },
