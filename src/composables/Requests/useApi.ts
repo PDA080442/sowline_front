@@ -6,6 +6,7 @@ import type { ApiRequestHeaders } from '@/types'
 export interface ApiCallOptions {
   headers?: ApiRequestHeaders
   params?: Record<string, unknown>
+  data?: unknown
 }
 
 export function useApi(basePath = '') {
@@ -70,6 +71,7 @@ export function useApi(basePath = '') {
   function del<T = void>(path: string, options?: ApiCallOptions): Promise<T> {
     return request<T>(path, {
       method: 'delete',
+      data: options?.data,
       headers: options?.headers,
     })
   }

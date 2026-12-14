@@ -27,6 +27,8 @@ export type ApiErrorCode =
   | 'VERSION_NOT_EDITABLE'
   | 'PUBLISH_REQUIRES_REVIEW'
   | 'MIGRATION_CONFIRMATION_REQUIRED'
+  | 'LOCKED'
+  | 'PUBLISH_WINDOW_CLOSED'
 
 export type FieldErrors = Record<string, string[]>
 
