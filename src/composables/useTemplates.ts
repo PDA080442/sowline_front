@@ -11,6 +11,7 @@ import type {
   ImportTemplate,
   ImportTemplateCreate,
   TemplateValidation,
+  PreviewRowResult,
   ReviewComment,
   TemplateVersion,
   TemplateVersionSummary,
@@ -34,6 +35,7 @@ export const useTemplates = () => {
   const validation = ref<TemplateValidation | null>(null)
   const comments = ref<ReviewComment[]>([])
   const compareResult = ref<VersionCompare | null>(null)
+  const preview = ref<PreviewRowResult | null>(null)
   const loading = ref(false)
   const detailLoading = ref(false)
   const error = ref('')
@@ -321,6 +323,21 @@ export const useTemplates = () => {
     }
   }
 
+  const handlePreviewRow = async (row: Record<string, string>, ruleId?: string) => {
+    const id = workspaceId()
+    if (!id || !template.value || !version.value) return null
+    try {
+      preview.value = await templatesApi.previewRow(id, template.value.id, version.value.id, {
+        row,
+        rule_id: ruleId || undefined,
+      })
+      return preview.value
+    } catch (err) {
+      reportMutation(err, 'Не удалось построить preview строки')
+      return null
+    }
+  }
+
   const handleCompare = async (left: string, right: string) => {
     const id = workspaceId()
     if (!id || !template.value) return null
@@ -370,6 +387,7 @@ export const useTemplates = () => {
     validation,
     comments,
     compareResult,
+    preview,
     loading,
     detailLoading,
     error,
@@ -389,6 +407,7 @@ export const useTemplates = () => {
     handleCreateVersion,
     handleFetchComments,
     handleAddComment,
+    handlePreviewRow,
     handleCompare,
     handleArchive,
     handleDeactivate,

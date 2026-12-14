@@ -181,6 +181,41 @@ export interface ReviewComment {
   created_at: IsoDateTimeString
 }
 
+export interface PreviewStep {
+  op: string
+  before: string
+  after: string
+}
+
+export interface PreviewField {
+  jira_field_key: string
+  jira_field_name: string
+  value: string
+  steps: PreviewStep[]
+}
+
+export interface PreviewRuleError {
+  code: string
+  field: string
+  message: string
+}
+
+export interface PreviewRule {
+  rule_id: ApiUuid
+  rule_name: string
+  issue_type_id: string
+  issue_type_name: string
+  parent_key: string
+  fields: PreviewField[]
+  errors: PreviewRuleError[]
+}
+
+export interface PreviewRowResult {
+  version_id: ApiUuid
+  matched: boolean
+  rules: PreviewRule[]
+}
+
 export interface VersionCompare {
   left_version_id: ApiUuid
   right_version_id: ApiUuid
