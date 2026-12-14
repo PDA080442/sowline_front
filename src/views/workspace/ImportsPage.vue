@@ -6,6 +6,7 @@
           <h1>Прогоны импорта</h1>
           <p>Предпросмотр показывает будущий backlog до публикации в Jira.</p>
         </div>
+        <v-btn variant="outlined" class="text-none" to="/workspace/imports/schedules">Расписания</v-btn>
         <v-btn v-if="canEdit" color="primary" class="text-none" prepend-icon="mdi-play" @click="openStart">
           Новый предпросмотр
         </v-btn>

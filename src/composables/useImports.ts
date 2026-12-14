@@ -10,6 +10,8 @@ import type {
   ImportJobCreate,
   ImportJobProgress,
   ImportRow,
+  ImportSchedule,
+  ImportScheduleCreate,
   PublishDiff,
   ImportValidationError,
   PublishPlanItem,
@@ -24,6 +26,7 @@ export const useImports = () => {
   const { showSuccess, showError } = useAppNotify()
 
   const jobs = ref<ImportJob[]>([])
+  const schedules = ref<ImportSchedule[]>([])
   const job = ref<ImportJob | null>(null)
   const rows = ref<ImportRow[]>([])
   const plan = ref<PublishPlanItem[]>([])
@@ -71,6 +74,41 @@ export const useImports = () => {
       }
     } finally {
       loading.value = false
+    }
+  }
+
+  const handleFetchSchedules = async () => {
+    const id = workspaceId()
+    if (!id) {
+      error.value = 'Выберите workspace'
+      return
+    }
+    error.value = ''
+    loading.value = true
+    try {
+      schedules.value = await importsApi.listSchedules(id)
+    } catch (err) {
+      if (!redirectIfMissing(err)) {
+        applyApiError(err, (message) => {
+          error.value = message
+        }, () => undefined, 'Не удалось загрузить расписания')
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const handleCreateSchedule = async (body: ImportScheduleCreate) => {
+    const id = workspaceId()
+    if (!id) return null
+    try {
+      const created = await importsApi.createSchedule(id, body)
+      schedules.value = [created, ...schedules.value]
+      showSuccess('Расписание сохранено')
+      return created
+    } catch (err) {
+      report(err, 'Не удалось сохранить расписание')
+      return null
     }
   }
 
@@ -189,6 +227,7 @@ export const useImports = () => {
 
   return {
     jobs,
+    schedules,
     job,
     rows,
     plan,
@@ -200,6 +239,8 @@ export const useImports = () => {
     error,
     detailError,
     handleFetchJobs,
+    handleFetchSchedules,
+    handleCreateSchedule,
     handleCreateDryRun,
     handleFetchJob,
     handleFetchDiff,

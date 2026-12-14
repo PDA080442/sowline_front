@@ -59,6 +59,12 @@ const router = createRouter({
       component: () => import('@/views/workspace/ImportsPage.vue'),
     },
     {
+      path: '/workspace/imports/schedules',
+      name: 'workspace-import-schedules',
+      meta: { requiresAuth: true, requiresWorkspace: true },
+      component: () => import('@/views/workspace/ImportSchedulesPage.vue'),
+    },
+    {
       path: '/workspace/imports/:jobId',
       name: 'workspace-import-job',
       meta: { requiresAuth: true, requiresWorkspace: true },
