@@ -36,7 +36,7 @@
               <td>{{ formatSourceDateTime(item.created_at) }}</td>
               <td>{{ getImportLabel(item.kind) }}</td>
               <td><ImportStatusBadge :status="item.status" /></td>
-              <td>{{ getStageLabel(item.stage) }}</td>
+              <td>{{ describeJobStage(item.status, item.stage, item.kind) }}</td>
             </tr>
           </tbody>
         </v-table>
@@ -69,7 +69,7 @@ import { useSourcesApi, useTemplatesApi } from '@/composables/Requests'
 import { useImports } from '@/composables/useImports'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
-import { getImportLabel, getStageLabel } from '@/models/imports'
+import { describeJobStage, getImportLabel } from '@/models/imports'
 import { formatSourceDateTime } from '@/models/sources'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { ImportTemplate, SourceSnapshotListItem, TemplateVersionSummary } from '@/types'

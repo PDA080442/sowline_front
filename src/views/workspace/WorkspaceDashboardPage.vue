@@ -3,23 +3,17 @@
     <div class="workspace-dashboard">
       <header class="workspace-dashboard__topbar">
         <h1 class="workspace-dashboard__page-title">Дашборд</h1>
-        <button
-          type="button"
-          class="workspace-dashboard__user"
-          aria-label="Меню пользователя Alex Developer"
-          aria-haspopup="true"
-        >
+        <div class="workspace-dashboard__user">
           <v-avatar size="32" color="primary" class="workspace-dashboard__user-avatar">
-            <span class="text-caption text-white font-weight-bold">AD</span>
+            <span class="text-caption text-white font-weight-bold">{{ identity.initials }}</span>
           </v-avatar>
-          <span class="workspace-dashboard__user-name">Alex Developer</span>
-          <v-icon icon="mdi-chevron-down" size="18" color="#a8a29e" />
-        </button>
+          <span class="workspace-dashboard__user-name">{{ identity.name }}</span>
+        </div>
       </header>
 
       <section class="workspace-dashboard__welcome">
         <div class="workspace-dashboard__welcome-text">
-          <h2 class="workspace-dashboard__welcome-title">Добро пожаловать, Alex</h2>
+          <h2 class="workspace-dashboard__welcome-title">Добро пожаловать, {{ identity.name }}</h2>
           <p class="workspace-dashboard__welcome-subtitle">{{ welcomeSubtitle }}</p>
         </div>
         <div class="workspace-dashboard__welcome-actions">
@@ -104,17 +98,18 @@
 
           <div class="workspace-dashboard__table" role="region" aria-label="Последние импорты">
             <div class="workspace-dashboard__table-head">
-              <span>Name</span>
-              <span>Status</span>
-              <span>Date</span>
+              <span>Название</span>
+              <span>Статус</span>
+              <span>Дата</span>
               <span class="workspace-dashboard__table-head-action" />
             </div>
             <button
               v-for="item in recentImports"
-              :key="item.name"
+              :key="item.id"
               type="button"
               class="workspace-dashboard__table-row"
               :aria-label="`Импорт ${item.name}, статус ${item.status}, ${item.date}`"
+              @click="openImport(item.id)"
             >
               <span class="workspace-dashboard__table-name">{{ item.name }}</span>
               <span class="workspace-dashboard__table-status">
@@ -183,12 +178,15 @@
             </div>
 
             <div class="workspace-dashboard__errors">
+              <p v-if="recentErrors.length === 0" class="workspace-dashboard__welcome-subtitle">Ошибок нет.</p>
               <button
                 v-for="error in recentErrors"
-                :key="error.file"
+                :key="error.id"
                 type="button"
                 class="workspace-dashboard__error-item"
-                :aria-label="`Ошибка в файле ${error.file}: ${error.message}`"
+                :aria-label="`Ошибка ${error.file}: ${localizeBackendMessage(error.message)}`"
+                :title="backendMessageTooltip(error.message)"
+                @click="openImport(error.id)"
               >
                 <v-icon
                   icon="mdi-alert-circle"
@@ -198,7 +196,7 @@
                 />
                 <span class="workspace-dashboard__error-content">
                   <span class="workspace-dashboard__error-file">{{ error.file }}</span>
-                  <span class="workspace-dashboard__error-message">{{ error.message }}</span>
+                  <span class="workspace-dashboard__error-message">{{ localizeBackendMessage(error.message) }}</span>
                 </span>
                 <span class="workspace-dashboard__error-meta">
                   <span class="workspace-dashboard__error-date">{{ error.date }}</span>
@@ -218,7 +216,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import AppEmptyState from '@/components/common/AppEmptyState.vue'
 import PageErrorState from '@/components/common/PageErrorState.vue'
@@ -227,8 +225,13 @@ import DashboardSkeleton from '@/components/workspace/DashboardSkeleton.vue'
 import InviteMemberDialog from '@/components/workspace/InviteMemberDialog.vue'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { identityFromEmail } from '@/models/identity'
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
 const createImportDialogOpen = ref(false)
 const inviteDialogOpen = ref(false)
 
@@ -250,8 +253,14 @@ const chartYTicks = computed(() => {
 })
 
 const isDashboardEmpty = computed(
-  () => dashboardData.value !== null && dashboardData.value.recentImports.length === 0,
+  () => dashboardData.value !== null && dashboardData.value.stats[0]?.value === '0',
 )
+
+const identity = computed(() => identityFromEmail(authStore.profile?.email))
+
+const openImport = (id: string) => {
+  if (id) void router.push(`/workspace/imports/${id}`)
+}
 
 const chartAriaLabel = computed(() => {
   const bars = weeklyChart.value
@@ -264,6 +273,7 @@ const chartAriaLabel = computed(() => {
 })
 
 onMounted(() => {
+  void authStore.ensureProfile()
   handleFetchDashboard()
 
   if (route.query.invite === '1') {
@@ -308,7 +318,6 @@ watch(
   padding: 0;
   border: none;
   background: transparent;
-  cursor: pointer;
 }
 
 .workspace-dashboard__user-name {

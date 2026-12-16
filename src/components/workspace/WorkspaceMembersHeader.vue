@@ -27,28 +27,37 @@
     </div>
 
     <div class="workspace-members-header__profile">
-      <v-avatar size="36">
-        <v-img src="https://i.pravatar.cc/72?img=12" alt="Иван Петров" />
+      <v-avatar size="36" color="primary">
+        <span class="text-caption text-white font-weight-bold">{{ identity.initials }}</span>
       </v-avatar>
       <div class="workspace-members-header__profile-info">
-        <div class="workspace-members-header__profile-name">Иван Петров</div>
-        <div class="workspace-members-header__profile-role">Owner</div>
+        <div class="workspace-members-header__profile-name">{{ currentName }}</div>
+        <div class="workspace-members-header__profile-role">{{ identity.name }} · {{ roleLabel }}</div>
       </div>
-      <v-icon icon="mdi-chevron-down" size="18" color="grey" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 
+import { identityFromEmail } from '@/models/identity'
+import { useAuthStore } from '@/stores/auth'
 import { useWorkspaceStore } from '@/stores/workspace'
 
 const workspaceStore = useWorkspaceStore()
+const authStore = useAuthStore()
 
 const workspaces = computed(() => workspaceStore.workspaces)
 
-const currentName = computed(() => workspaceStore.selectedWorkspace?.name ?? 'Green Future')
+const currentName = computed(() => workspaceStore.selectedWorkspace?.name ?? 'Workspace')
+const identity = computed(() => identityFromEmail(authStore.profile?.email))
+const roleLabel = computed(() => workspaceStore.currentRole ?? '—')
+
+onMounted(() => {
+  void authStore.ensureProfile()
+  void workspaceStore.resolveCurrentRole()
+})
 
 const handleWorkspaceChange = (id: string) => {
   workspaceStore.setCurrentWorkspace(id)

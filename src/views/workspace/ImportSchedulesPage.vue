@@ -39,7 +39,7 @@
         <p v-if="windows.length === 0">Окон нет: публикация разрешена в любое время.</p>
         <ul v-else>
           <li v-for="item in windows" :key="item.id">
-            {{ item.timezone }}, {{ formatMinute(item.start_minute) }}–{{ formatMinute(item.end_minute) }}, дни {{ item.days_of_week.join(', ') }}
+            {{ item.timezone }}, {{ formatMinute(item.start_minute) }}–{{ formatMinute(item.end_minute) }}, {{ formatWeekdays(item.days_of_week) }}
           </li>
         </ul>
         <v-btn v-if="canEdit" variant="outlined" class="text-none" @click="windowOpen = true">Добавить окно</v-btn>
@@ -82,6 +82,7 @@ import { useTemplatesApi } from '@/composables/Requests'
 import { useImports } from '@/composables/useImports'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { formatWeekdays } from '@/models/schedule'
 import { formatSourceDateTime } from '@/models/sources'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { ImportTemplate, ScheduleTrigger } from '@/types'

@@ -63,7 +63,7 @@ withDefaults(
     sidebarExpandedWidth?: number
   }>(),
   {
-    sidebarExpandedWidth: 228,
+    sidebarExpandedWidth: 260,
   },
 )
 

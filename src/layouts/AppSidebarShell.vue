@@ -10,19 +10,25 @@
     aria-label="Навигация приложения"
     :aria-expanded="isExpandedVisual"
     :aria-hidden="mobileMode && !mobileOpen ? true : undefined"
-    @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave"
-    @focusin="handleFocusIn"
-    @focusout="handleFocusOut"
   >
     <div class="app-sidebar-shell__inner">
+      <button
+        v-if="!mobileMode"
+        type="button"
+        class="app-sidebar-shell__toggle"
+        :aria-expanded="isExpandedVisual"
+        :aria-label="isExpandedVisual ? 'Свернуть меню' : 'Развернуть меню'"
+        @click="toggleExpanded"
+      >
+        <v-icon :icon="isExpandedVisual ? 'mdi-chevron-left' : 'mdi-chevron-right'" size="18" />
+      </button>
       <slot />
     </div>
   </aside>
 </template>
 
 <script setup lang="ts">
-import { computed, inject, provide, ref } from 'vue'
+import { computed, inject, onMounted, onUnmounted, provide, ref } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -32,7 +38,7 @@ const props = withDefaults(
     mobileOpen?: boolean
   }>(),
   {
-    expandedWidth: 228,
+    expandedWidth: 260,
     collapsedWidth: 72,
     mobileMode: false,
     mobileOpen: false,
@@ -43,12 +49,36 @@ const emit = defineEmits<{
   navigate: []
 }>()
 
-const isExpanded = ref(false)
+const LARGE_QUERY = '(min-width: 1280px)'
+const preferExpanded = ref(typeof window !== 'undefined' && window.matchMedia(LARGE_QUERY).matches)
+const userOverride = ref<boolean | null>(null)
 const closeMobileNav = inject<(() => void) | undefined>('closeMobileNav', undefined)
+
+const isExpanded = computed(() => userOverride.value ?? preferExpanded.value)
 
 const isExpandedVisual = computed(
   () => props.mobileMode || isExpanded.value || (props.mobileMode && props.mobileOpen),
 )
+
+const toggleExpanded = () => {
+  userOverride.value = !isExpandedVisual.value
+}
+
+let largeQuery: MediaQueryList | null = null
+const onLargeChange = (event: MediaQueryListEvent) => {
+  preferExpanded.value = event.matches
+  userOverride.value = null
+}
+
+onMounted(() => {
+  largeQuery = window.matchMedia(LARGE_QUERY)
+  preferExpanded.value = largeQuery.matches
+  largeQuery.addEventListener('change', onLargeChange)
+})
+
+onUnmounted(() => {
+  largeQuery?.removeEventListener('change', onLargeChange)
+})
 
 provide('sidebarExpanded', isExpandedVisual)
 
@@ -65,44 +95,6 @@ const shellStyle = computed(() => {
     '--sidebar-expanded-width': `${props.expandedWidth}px`,
   }
 })
-
-const handleMouseEnter = () => {
-  if (!props.mobileMode) {
-    isExpanded.value = true
-  }
-}
-
-const handleMouseLeave = () => {
-  if (!props.mobileMode && !isSidebarFocused()) {
-    isExpanded.value = false
-  }
-}
-
-const handleFocusIn = () => {
-  if (!props.mobileMode) {
-    isExpanded.value = true
-  }
-}
-
-const handleFocusOut = (event: FocusEvent) => {
-  if (props.mobileMode) {
-    return
-  }
-
-  const currentTarget = event.currentTarget as HTMLElement | null
-  const relatedTarget = event.relatedTarget as Node | null
-
-  if (currentTarget && relatedTarget && currentTarget.contains(relatedTarget)) {
-    return
-  }
-
-  isExpanded.value = false
-}
-
-const isSidebarFocused = () => {
-  const active = document.activeElement
-  return active instanceof HTMLElement && active.closest('.app-sidebar-shell') !== null
-}
 
 // Expose for sidebar nav clicks — parent listens via @navigate on shell
 defineExpose({
@@ -139,9 +131,27 @@ defineExpose({
 }
 
 .app-sidebar-shell__inner {
+  position: relative;
   width: var(--sidebar-collapsed-width);
   min-height: 100%;
   transition: width 0.25s ease;
+}
+
+.app-sidebar-shell__toggle {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #e7e5e4;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #44403c;
+  cursor: pointer;
 }
 
 .app-sidebar-shell--expanded .app-sidebar-shell__inner {
@@ -294,5 +304,30 @@ defineExpose({
   :deep(.workspace-sidebar__profile-avatar) {
   width: 36px !important;
   height: 36px !important;
+}
+
+.app-sidebar-shell:not(.app-sidebar-shell--expanded):not(.app-sidebar-shell--mobile)
+  :deep(.v-list-item) {
+  position: relative;
+}
+
+.app-sidebar-shell:not(.app-sidebar-shell--expanded):not(.app-sidebar-shell--mobile)
+  :deep(.v-list-item:hover::after),
+.app-sidebar-shell:not(.app-sidebar-shell--expanded):not(.app-sidebar-shell--mobile)
+  :deep(.v-list-item:focus-visible::after) {
+  content: attr(aria-label);
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  z-index: 5;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1c1917;
+  color: #ffffff;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
 }
 </style>

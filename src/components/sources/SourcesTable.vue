@@ -30,9 +30,9 @@
             <div v-if="item.warningCount" class="sources-table__warn">
               Предупреждения: {{ item.warningCount }}
             </div>
-            <div v-if="item.errorMessage" class="sources-table__error">{{ item.errorMessage }}</div>
+            <div v-if="item.errorMessage" class="sources-table__error" :title="backendMessageTooltip(item.errorMessage)">{{ localizeBackendMessage(item.errorMessage) }}</div>
           </td>
-          <td>{{ item.sheetCount }} лист.</td>
+          <td>{{ sheetCountLabel(item.sheetCount) }}</td>
           <td>
             <SourceStatusBadge :status="item.status" />
           </td>
@@ -81,6 +81,8 @@
 
 <script setup lang="ts">
 import SourceStatusBadge from '@/components/sources/SourceStatusBadge.vue'
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
+import { sheetCountLabel } from '@/models/russian'
 import { formatSourceDateTime, isSourceInProgress, type SourceTableRow } from '@/models/sources'
 
 defineProps<{

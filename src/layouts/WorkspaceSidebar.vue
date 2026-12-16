@@ -33,6 +33,7 @@
               :key="item.title"
               :prepend-icon="item.icon"
               :title="item.title"
+              :aria-label="item.title"
               :active="isActive(item.to)"
               :to="item.to"
               :disabled="!item.to"
@@ -58,6 +59,7 @@
               :key="item.title"
               :prepend-icon="item.icon"
               :title="item.title"
+              :aria-label="item.title"
               :active="isActive(item.to)"
               :to="item.to"
               :disabled="!item.to"
@@ -89,13 +91,13 @@
       <button
         type="button"
         class="workspace-sidebar__profile"
-        aria-label="Профиль workspace Acme Dev Team"
+        :aria-label="`Профиль ${identity.name}`"
         aria-haspopup="true"
       >
         <v-avatar size="36" color="primary" class="workspace-sidebar__profile-avatar">
-          <span class="text-white text-caption font-weight-bold" aria-hidden="true">AD</span>
+          <span class="text-white text-caption font-weight-bold" aria-hidden="true">{{ identity.initials }}</span>
         </v-avatar>
-        <span class="workspace-sidebar__profile-name app-sidebar__expandable">Acme Dev Team</span>
+        <span class="workspace-sidebar__profile-name app-sidebar__expandable">{{ identity.name }}</span>
         <v-icon
           icon="mdi-chevron-down"
           size="18"
@@ -109,15 +111,23 @@
 </template>
 
 <script setup lang="ts">
-import { inject, ref, type Ref } from 'vue'
+import { computed, inject, onMounted, ref, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 const closeMobileNav = inject<(() => void) | undefined>('closeMobileNav', undefined)
 
 import logoPrimary from '@/assets/logo/logo-primary.png'
+import { identityFromEmail } from '@/models/identity'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
+const authStore = useAuthStore()
 const isExpanded = inject<Ref<boolean>>('sidebarExpanded', ref(false))
+const identity = computed(() => identityFromEmail(authStore.profile?.email))
+
+onMounted(() => {
+  void authStore.ensureProfile()
+})
 
 const importItems = [
   { title: 'Создать импорт', icon: 'mdi-plus-box-outline', to: '/workspace/imports?create=1' },

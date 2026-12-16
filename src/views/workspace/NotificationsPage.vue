@@ -23,9 +23,9 @@
       <ul v-else class="notes-page__list">
         <li v-for="note in notes" :key="note.id">
           <div>
-            <strong>{{ note.title }}</strong>
-            <small>{{ getNotificationKindLabel(note.kind) }}</small>
-            <p>{{ note.body }}</p>
+            <strong>{{ notificationTitle(note) }}</strong>
+            <span class="notes-page__kind">{{ getNotificationKindLabel(note.kind) }}</span>
+            <p>{{ notificationBody(note) }}</p>
             <router-link v-if="linkFor(note)" :to="linkFor(note)!">Открыть</router-link>
           </div>
           <v-btn variant="text" class="text-none" @click="markRead(note.id)">Прочитано</v-btn>
@@ -44,7 +44,7 @@ import { useNotifications } from '@/composables/useNotifications'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { getImportLabel, getStageLabel, isJobActive } from '@/models/imports'
-import { getNotificationKindLabel, notificationLink } from '@/models/notifications'
+import { getNotificationKindLabel, notificationBody, notificationLink, notificationTitle } from '@/models/notifications'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { AppNotification, ImportJob } from '@/types'
 
@@ -74,4 +74,6 @@ onMounted(async () => {
 .notes-page__list, .notes-page ul { margin: 0; padding: 0; list-style: none; }
 .notes-page li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f5f5f4; }
 .notes-page a { color: #15803d; }
+.notes-page__kind { margin-left: 8px; color: #78716c; }
+.notes-page__kind::before { content: '·'; margin-right: 8px; }
 </style>

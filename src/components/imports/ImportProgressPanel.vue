@@ -5,7 +5,7 @@
       <v-btn v-if="canEdit && progress?.cancellable" color="warning" variant="outlined" class="text-none" @click="confirmOpen = true">Отменить</v-btn>
       <span v-else-if="active" class="progress-panel__note">После старта отмена недоступна.</span>
     </div>
-    <v-progress-linear :model-value="progress?.percent ?? 0" color="primary" height="10" rounded aria-label="Процент выполнения" />
+    <v-progress-linear :model-value="percent" :color="jobStatus === 'failed' ? 'error' : 'primary'" height="10" rounded aria-label="Процент выполнения" />
     <p>{{ progress?.progress_current ?? jobCurrent }} из {{ progress?.progress_total ?? jobTotal }} · {{ percent }}%</p>
     <ol class="progress-panel__stages">
       <li v-for="stage in JOB_STAGES" :key="stage" :class="{ 'progress-panel__stage--current': stage === currentStage }">
@@ -34,7 +34,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import { JOB_STAGES, getStageLabel, groupErrorsByCode, isJobActive } from '@/models/imports'
+import { JOB_STAGES, displayProgressPercent, getStageLabel, groupErrorsByCode, isJobActive } from '@/models/imports'
 import type { ImportJobProgress, ImportValidationError } from '@/types'
 
 const props = defineProps<{
@@ -51,7 +51,14 @@ const props = defineProps<{
 const emit = defineEmits<{ cancel: [] }>()
 const confirmOpen = ref(false)
 const active = computed(() => isJobActive(props.jobStatus))
-const percent = computed(() => props.progress?.percent ?? (props.jobTotal ? Math.round((props.jobCurrent / props.jobTotal) * 100) : 0))
+const percent = computed(() =>
+  displayProgressPercent(
+    props.jobStatus,
+    props.progress?.progress_current ?? props.jobCurrent,
+    props.progress?.progress_total ?? props.jobTotal,
+    props.progress?.percent ?? 0,
+  ),
+)
 const groups = computed(() => groupErrorsByCode(props.progress?.errors?.length ? props.progress.errors : props.fallbackErrors))
 
 const cancel = () => {

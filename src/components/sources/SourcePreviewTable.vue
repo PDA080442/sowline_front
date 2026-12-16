@@ -3,7 +3,7 @@
     <div class="source-preview__header">
       <h3 :id="headingId" class="source-preview__title">{{ sheet.name || 'Лист' }}</h3>
       <p class="source-preview__meta">
-        {{ sheet.row_count }} строк · {{ sheet.column_count }} колонок
+        {{ rowCountLabel(sheet.row_count) }} · {{ columnCountLabel(sheet.column_count) }}
       </p>
     </div>
 
@@ -36,6 +36,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import { columnCountLabel, rowCountLabel } from '@/models/russian'
 import type { SourceColumn } from '@/types'
 
 const props = defineProps<{

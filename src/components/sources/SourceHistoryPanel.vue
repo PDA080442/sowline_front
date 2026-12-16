@@ -67,8 +67,8 @@
               <td>{{ getRefreshTriggerLabel(run.trigger) }}</td>
               <td>
                 {{ getRefreshRunStatusLabel(run.status) }}
-                <div v-if="run.error_message" class="source-history__error">
-                  {{ run.error_message }}
+                <div v-if="run.error_message" class="source-history__error" :title="backendMessageTooltip(run.error_message)">
+                  {{ localizeBackendMessage(run.error_message) }}
                 </div>
               </td>
               <td>{{ run.from_where || '—' }}</td>
@@ -82,7 +82,7 @@
       <ul v-else class="source-history__snapshots">
         <li v-for="snapshot in snapshots" :key="snapshot.id">
           <span>{{ formatSourceDateTime(snapshot.created_at) }}</span>
-          <span>{{ snapshot.row_count }} строк · {{ snapshot.sheet_count }} лист.</span>
+          <span>{{ rowCountLabel(snapshot.row_count) }} · {{ sheetCountLabel(snapshot.sheet_count) }}</span>
           <v-chip v-if="snapshot.is_active" size="x-small" color="success" variant="tonal">
             Активный
           </v-chip>
@@ -96,6 +96,8 @@
 </template>
 
 <script setup lang="ts">
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
+import { rowCountLabel, sheetCountLabel } from '@/models/russian'
 import {
   formatSourceDateTime,
   getRefreshRunStatusLabel,

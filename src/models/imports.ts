@@ -40,6 +40,53 @@ export const getStageLabel = (stage: string) => STAGE_LABELS[stage] ?? stage
 
 export const isJobActive = (status: string) => status === 'queued' || status === 'running'
 
+const FAILED_STAGE: Record<string, string> = {
+  load: 'Ошибка на этапе чтения снимка',
+  map: 'Ошибка на этапе сопоставления',
+  validate: 'Ошибка на этапе проверки',
+  plan: 'Ошибка на этапе плана',
+  publish: 'Ошибка на этапе публикации',
+}
+
+/** A failed job never uses queue wording. Queued or done means it failed as that job type. */
+export const describeJobStage = (status: string, stage: string, kind = '') => {
+  if (status === 'failed') {
+    if (stage && FAILED_STAGE[stage]) return FAILED_STAGE[stage]
+    if (kind === 'publish') return 'Ошибка публикации'
+    if (kind === 'dry_run') return 'Ошибка предпросмотра'
+    return 'Ошибка'
+  }
+  if (status === 'cancelled') return `Отменено · ${getStageLabel(stage || 'queued')}`
+  return getStageLabel(stage)
+}
+
+/**
+ * The progress API reports 100% for a terminal job whose total is still 0.
+ * A failure that never started work is 0%, not a finished bar.
+ */
+export const displayProgressPercent = (
+  status: string,
+  current: number,
+  total: number,
+  reported = 0,
+) => {
+  if ((status === 'failed' || status === 'cancelled') && total <= 0) return 0
+  if (total > 0) return Math.min(100, Math.round((current * 100) / total))
+  return reported
+}
+
+export const sourceRowsEmptyMessage = (status: string, planCount: number) => {
+  if (status === 'failed' || status === 'cancelled') {
+    return planCount > 0
+      ? 'Сопоставленные строки не сохранились. Доступный план показан выше.'
+      : 'Строки не сопоставлены: прогон остановился с ошибкой до разбора.'
+  }
+  if (status === 'queued' || status === 'running') {
+    return 'Строки появятся, когда разбор дойдёт до сопоставления.'
+  }
+  return 'Сопоставленных строк нет.'
+}
+
 export const filterErrors = (errors: ImportValidationError[], severity: string) =>
   severity ? errors.filter((item) => item.severity === severity) : errors
 

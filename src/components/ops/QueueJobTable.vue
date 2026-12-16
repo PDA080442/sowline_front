@@ -26,7 +26,7 @@
           <td>{{ getImportLabel(job.status) }}</td>
           <td>{{ getImportLabel(job.stage) }}</td>
           <td>{{ formatSourceDateTime(job.started_at || job.created_at) }}</td>
-          <td>{{ job.error_message || '—' }}</td>
+          <td :title="job.error_message ? backendMessageTooltip(job.error_message) : undefined">{{ job.error_message ? localizeBackendMessage(job.error_message) : '—' }}</td>
         </tr>
       </tbody>
     </v-table>
@@ -38,6 +38,7 @@ import { RouterLink } from 'vue-router'
 
 import AppEmptyState from '@/components/common/AppEmptyState.vue'
 import { getImportLabel } from '@/models/imports'
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
 import { formatSourceDateTime } from '@/models/sources'
 import type { QueueJob } from '@/types'
 

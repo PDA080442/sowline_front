@@ -1,0 +1,127 @@
+/** English backend details and stored job errors, from sowline_back JI-100. */
+const MESSAGE_RU: Record<string, string> = {
+  'Jira request failed.': 'Запрос к Jira не выполнен.',
+  'Jira rate limit exceeded.': 'Jira ограничила частоту запросов.',
+  'Jira server error.': 'Сервер Jira вернул ошибку.',
+  'Invalid Jira credentials or insufficient permissions.': 'Неверные данные Jira или недостаточно прав.',
+  'Jira user cannot create issues in this project.': 'У пользователя Jira нет права создавать задачи в этом проекте.',
+  'Import job failed.': 'Прогон завершился с ошибкой.',
+  'Publish job failed.': 'Публикация завершилась с ошибкой.',
+  'Dry-run finished.': 'Предпросмотр завершён.',
+  'Unknown import job kind.': 'Неизвестный тип прогона.',
+  'Cancelled.': 'Прогон отменён.',
+  'Required field summary is empty.': 'Не заполнено обязательное поле summary.',
+  'Existing issue left unchanged by the publish strategy.': 'Существующая задача оставлена без изменений по стратегии публикации.',
+  'No existing Jira issue matches this fingerprint.': 'В Jira нет задачи с таким отпечатком.',
+  'Conflict ignored.': 'Конфликт проигнорирован.',
+  'Connection test failed.': 'Проверка подключения не прошла.',
+  'Google Sheet snapshot failed.': 'Не удалось снять снимок Google Sheets.',
+  'Metadata sync failed.': 'Не удалось синхронизировать метаданные.',
+  'Publish is outside the allowed time window.': 'Публикация вне разрешённого окна.',
+  'Request failed.': 'Запрос не выполнен.',
+  'Invalid input.': 'Некорректные данные.',
+  'Internal server error.': 'Внутренняя ошибка сервера.',
+  'Workspace not found.': 'Workspace не найден.',
+  'You do not have permission to invite members.': 'Недостаточно прав, чтобы приглашать участников.',
+  'Invalid invite role.': 'Недопустимая роль приглашения.',
+  'User is already a member.': 'Пользователь уже состоит в workspace.',
+  'Invalid invite token.': 'Недействительный токен приглашения.',
+  'Invite token has expired.': 'Срок приглашения истёк.',
+  'Invite email does not match your account.': 'Почта приглашения не совпадает с аккаунтом.',
+  'You do not have permission to update this workspace.': 'Недостаточно прав, чтобы изменить workspace.',
+  'Only the workspace owner can delete it.': 'Удалить workspace может только владелец.',
+  'You do not have permission to manage source files.': 'Недостаточно прав для источников.',
+  'Source file not found.': 'Файл не найден.',
+  'Google Sheet source not found.': 'Таблица Google не найдена.',
+  'Unsupported encoding.': 'Неподдерживаемая кодировка.',
+  'Unsupported delimiter.': 'Неподдерживаемый разделитель.',
+  'Unsupported file extension.': 'Неподдерживаемое расширение файла.',
+  'File is too large.': 'Файл слишком большой.',
+  'Unsupported content type.': 'Неподдерживаемый тип содержимого.',
+  'Unsupported file type.': 'Неподдерживаемый тип файла.',
+  'Cannot reparse a deactivated source file.': 'Нельзя разобрать отключённый файл.',
+  'Source file parsing is already in progress.': 'Разбор файла уже идёт.',
+  'Invalid Google Sheets URL or spreadsheet ID.': 'Некорректная ссылка или идентификатор Google Sheets.',
+  'Cannot refresh a deactivated Google Sheet source.': 'Нельзя обновить отключённую таблицу.',
+  'Snapshot refresh is already in progress.': 'Обновление снимка уже идёт.',
+  'Google service account configuration is invalid.': 'Некорректная конфигурация сервисного аккаунта Google.',
+  'Source preset not found.': 'Пресет не найден.',
+  'A preset with this name already exists.': 'Пресет с таким именем уже есть.',
+  'Cannot update a deactivated preset.': 'Нельзя изменить отключённый пресет.',
+  'Preset source type does not match the target source.': 'Тип пресета не совпадает с источником.',
+  'Cannot apply a deactivated preset.': 'Нельзя применить отключённый пресет.',
+  'Preset sheet/tab is not present in the source.': 'Лист из пресета отсутствует в источнике.',
+  'Preset selected columns are not present in the source.': 'Колонки из пресета отсутствуют в источнике.',
+  'Cannot apply preset to a deactivated source.': 'Нельзя применить пресет к отключённому источнику.',
+  'Source processing is already in progress.': 'Обработка источника уже идёт.',
+  'Cannot use a deactivated preset.': 'Нельзя использовать отключённый пресет.',
+  'Source snapshot not found.': 'Снимок источника не найден.',
+  'Source snapshot not found for this source.': 'У этого источника нет такого снимка.',
+  'No active source snapshot. Parse or refresh the source first.': 'Нет актуального снимка. Сначала разберите или обновите источник.',
+  'No snapshots available to compare.': 'Нет снимков для сравнения.',
+  'No previous snapshot available to compare.': 'Нет предыдущего снимка для сравнения.',
+  'You do not have permission to manage import templates.': 'Недостаточно прав для шаблонов.',
+  'You do not have permission to run imports.': 'Недостаточно прав для импорта.',
+  'You do not have permission to manage Jira connections.': 'Недостаточно прав для подключений Jira.',
+  'Jira connection not found.': 'Подключение Jira не найдено.',
+  'Jira connection not found in this workspace.': 'Подключение Jira не найдено в этом workspace.',
+  'Jira connection is deactivated.': 'Подключение Jira отключено.',
+  'A connection with this name already exists in the workspace.': 'Подключение с таким именем уже есть.',
+  'API token is required.': 'Нужен API-токен.',
+  'Stored credentials are invalid.': 'Сохранённые учётные данные недействительны.',
+  'Guide not found.': 'Инструкция не найдена.',
+  'Cannot sync metadata for a deactivated Jira connection.': 'Нельзя синхронизировать метаданные отключённого подключения.',
+  'Metadata sync is already in progress.': 'Синхронизация метаданных уже идёт.',
+  'Import template not found.': 'Шаблон не найден.',
+  'Template version not found.': 'Версия шаблона не найдена.',
+  'Template version failed validation.': 'Версия шаблона не прошла проверку.',
+  'Only draft versions can be edited.': 'Редактировать можно только черновик.',
+  'Deactivated templates cannot be edited.': 'Отключённый шаблон нельзя редактировать.',
+  'Deactivated templates cannot be published.': 'Отключённый шаблон нельзя опубликовать.',
+  'Only a draft version can be published.': 'Опубликовать можно только черновик.',
+  'Editors submit a draft for review. An admin approves it.': 'Редактор отправляет черновик на проверку, администратор его одобряет.',
+  'Publish a version before running the migration assistant.': 'Сначала опубликуйте версию.',
+  'Jira metadata changed. Confirm the migration before publishing again.': 'Метаданные Jira изменились. Подтвердите миграцию перед повторной публикацией.',
+  'Publish requires a succeeded dry-run job.': 'Публикация возможна только после успешного предпросмотра.',
+  'Only a publish job can be rerun.': 'Повторить можно только публикацию.',
+  'Pass failed_only or plan_item_ids.': 'Укажите неудачные строки или их идентификаторы.',
+  'Nothing to rerun.': 'Нечего повторять.',
+  'Import job not found.': 'Прогон не найден.',
+  'Only a queued or running job can be cancelled.': 'Отменить можно только прогон в очереди или в работе.',
+  'Someone else is editing this object.': 'Этот объект сейчас редактирует другой участник.',
+  'Email is not verified.': 'Почта не подтверждена.',
+  'Invalid credentials.': 'Неверный email или пароль.',
+  'Invalid refresh token.': 'Недействительный токен обновления.',
+  'Invalid verification token.': 'Недействительный токен подтверждения.',
+  'Verification token has expired.': 'Срок токена подтверждения истёк.',
+  'Invalid reset token.': 'Недействительный токен сброса пароля.',
+  'Reset token has expired.': 'Срок токена сброса пароля истёк.',
+  'Invalid timezone.': 'Некорректный часовой пояс.',
+  'Invalid notification preferences.': 'Некорректные настройки уведомлений.',
+  'Unknown notification kind.': 'Неизвестный тип уведомления.',
+  'Access token expired. Please sign in again.': 'Срок доступа истёк. Войдите снова.',
+  'Token is invalid. Please sign in again.': 'Токен недействителен. Войдите снова.',
+  'Refresh token is no longer valid. Please sign in again.': 'Токен обновления больше не действует. Войдите снова.',
+}
+
+const PREFIX_RU: Array<[prefix: string, label: string]> = [
+  ['Possible duplicate: ', 'Возможный дубль: '],
+]
+
+export const localizeBackendMessage = (message: string) => {
+  const original = message.trim()
+  if (!original) return ''
+  const exact = MESSAGE_RU[original]
+  if (exact) return exact
+  for (const [prefix, label] of PREFIX_RU) {
+    if (original.startsWith(prefix)) return `${label}${original.slice(prefix.length)}`
+  }
+  return original
+}
+
+/** Original English text for a tooltip when the visible string was translated. */
+export const backendMessageTooltip = (message: string) => {
+  const original = message.trim()
+  const localized = localizeBackendMessage(original)
+  return localized === original ? undefined : original
+}
