@@ -217,6 +217,11 @@ defineExpose({
   border-radius: 8px;
 }
 
+.app-sidebar-shell :deep(.v-list-item--active) {
+  background: var(--sl-primary-soft);
+  color: var(--sl-primary);
+}
+
 .app-sidebar-shell :deep(.v-list-item__overlay) {
   opacity: 0;
 }

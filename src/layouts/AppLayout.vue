@@ -36,15 +36,17 @@
       <WorkspaceSidebar />
     </AppSidebarShell>
 
-    <main
-      id="main-content"
-      class="app-layout__content"
-      tabindex="-1"
-      aria-label="Основное содержимое"
-    >
-      <NotificationBell />
-      <slot />
-    </main>
+    <div class="app-layout__column">
+      <AppTopbar />
+      <main
+        id="main-content"
+        class="app-layout__content"
+        tabindex="-1"
+        aria-label="Основное содержимое"
+      >
+        <slot />
+      </main>
+    </div>
   </div>
 </template>
 
@@ -52,8 +54,8 @@
 import { provide, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import NotificationBell from '@/components/common/NotificationBell.vue'
 import SkipToContentLink from '@/components/common/SkipToContentLink.vue'
+import AppTopbar from '@/components/shell/AppTopbar.vue'
 import { useMobileLayout } from '@/composables/useMobileLayout'
 import AppSidebarShell from '@/layouts/AppSidebarShell.vue'
 import WorkspaceSidebar from '@/layouts/WorkspaceSidebar.vue'
@@ -89,14 +91,21 @@ watch(
   background-color: rgb(var(--v-theme-background));
 }
 
-.app-layout__content {
+.app-layout__column {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
   height: 100vh;
+}
+
+.app-layout__content {
+  flex: 1;
+  min-width: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 32px 40px;
-  background-color: #ffffff;
+  padding: 24px 32px 40px;
+  background: var(--sl-bg);
 }
 
 .app-layout__mobile-bar {
@@ -170,6 +179,12 @@ watch(
 
   .app-layout:not(.app-layout--mobile-nav-open) .app-layout__overlay {
     display: none;
+  }
+
+  .app-layout__column {
+    height: auto;
+    min-height: 0;
+    flex: 1;
   }
 
   .app-layout__content {

@@ -115,14 +115,20 @@ export const buildDashboardFromJobs = (
   })
   const chartMax = Math.max(4, ...weeklyChart.map((bar) => bar.value))
   const phrase = monthPhrase(monthJobs.length)
+  const succeeded = jobs.filter((job) => job.status === 'succeeded').length
+  const finished = jobs.filter((job) =>
+    ['succeeded', 'failed', 'partial', 'cancelled'].includes(job.status),
+  ).length
+  const successRate = finished ? `${Math.round((succeeded / finished) * 100)}%` : '—'
 
   return {
     welcomeSubtitle: workspaceName ? `${workspaceName} · ${phrase}` : phrase,
     stats: [
       { label: 'Всего', value: String(jobs.length), tone: 'total', icon: 'mdi-database-outline' },
+      { label: 'Доля успеха', value: successRate, tone: 'success', icon: 'mdi-chart-arc' },
       {
         label: 'Успешных',
-        value: String(jobs.filter((job) => job.status === 'succeeded').length),
+        value: String(succeeded),
         tone: 'success',
         icon: 'mdi-check-circle-outline',
       },
