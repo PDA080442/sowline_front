@@ -1,5 +1,7 @@
 import './assets/a11y.css'
 import './assets/main.css'
+import './assets/tokens.css'
+import './assets/surfaces.css'
 
 import { createApp } from 'vue'
 

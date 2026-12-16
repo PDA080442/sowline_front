@@ -1,0 +1,65 @@
+.app-layout__content h1,
+.app-layout__content h2,
+.app-layout__content h3 {
+  color: var(--sl-text);
+}
+
+.app-layout__content p {
+  color: var(--sl-muted);
+  font-size: 0.9375rem;
+}
+
+.table-scroll .v-table {
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius);
+  background: var(--sl-surface);
+  color: var(--sl-text);
+}
+
+.table-scroll .v-table__wrapper > table {
+  min-width: 640px;
+}
+
+.table-scroll thead th {
+  font-size: 0.75rem !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sl-muted) !important;
+  background: var(--sl-surface-2) !important;
+  white-space: nowrap;
+}
+
+.table-scroll tbody tr:hover {
+  background: var(--sl-hover);
+}
+
+.table-scroll tbody td {
+  color: var(--sl-text);
+  font-size: 0.9375rem;
+}
+
+[data-theme='dark'] .app-layout__content,
+[data-theme='dark'] .workspace-dashboard,
+[data-theme='dark'] .auth-layout {
+  background: var(--sl-bg);
+  color: var(--sl-text);
+}
+
+[data-theme='dark'] .v-card,
+[data-theme='dark'] .workspace-dashboard__stat-card,
+[data-theme='dark'] .workspace-dashboard__card {
+  background: var(--sl-surface) !important;
+  color: var(--sl-text) !important;
+  border-color: var(--sl-border) !important;
+}
+
+[data-theme='dark'] .workspace-sidebar,
+[data-theme='dark'] .app-sidebar-shell {
+  background: var(--sl-surface) !important;
+  color: var(--sl-text);
+}
+
+[data-theme='dark'] .app-layout__content :is(h1, h2, h3, strong, .workspace-dashboard__stat-value) {
+  color: var(--sl-text) !important;
+}

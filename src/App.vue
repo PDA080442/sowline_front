@@ -1,17 +1,29 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
 import { RouterView } from 'vue-router'
+import { useTheme } from 'vuetify'
 
 import AppToast from '@/components/common/AppToast.vue'
 import { useAppNotify } from '@/composables/useAppNotify'
 import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
 
 const { snackbarState, hideSnackbar } = useAppNotify()
 const authStore = useAuthStore()
+const themeStore = useThemeStore()
+const vuetifyTheme = useTheme()
+
+const syncTheme = () => {
+  themeStore.apply()
+  vuetifyTheme.global.name.value = themeStore.mode === 'dark' ? 'sowlineDark' : 'sowline'
+}
 
 onMounted(() => {
   authStore.ensureProfile()
+  syncTheme()
 })
+
+watch(() => themeStore.mode, syncTheme)
 </script>
 
 <template>
