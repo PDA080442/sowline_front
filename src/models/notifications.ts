@@ -43,6 +43,38 @@ export const defaultNotificationPreferences = (): NotificationPreferences => ({
 
 export const getNotificationKindLabel = (kind: string) => KIND_LABELS[kind] ?? kind
 
+const STATUS_TITLE: Record<string, string> = {
+  succeeded: 'успешно',
+  failed: 'ошибка',
+  partial: 'частично',
+  cancelled: 'отменено',
+}
+
+const payloadStatus = (payload: Record<string, unknown> | undefined) =>
+  typeof payload?.status === 'string' ? payload.status : ''
+
+/** Russian title from the notice kind. The server title is only the fallback. */
+export const notificationTitle = (note: Pick<AppNotification, 'kind' | 'title' | 'payload'>) => {
+  const status = STATUS_TITLE[payloadStatus(note.payload)]
+  const server = note.title?.trim() ?? ''
+  const failed = payloadStatus(note.payload) === 'failed' || /fail/i.test(server)
+
+  if (note.kind === 'import_job.dry_run.finished') {
+    return status ? `Предпросмотр: ${status}` : 'Предпросмотр завершён'
+  }
+  if (note.kind === 'import_job.finished') {
+    return failed ? 'Публикация не удалась' : status ? `Публикация: ${status}` : 'Публикация завершена'
+  }
+  if (note.kind === 'critical.failure') {
+    if (/dry/i.test(server)) return 'Предпросмотр не удался'
+    if (/publish/i.test(server)) return 'Публикация не удалась'
+    return 'Критический сбой'
+  }
+  if (note.kind === 'jira_connection.failed') return 'Ошибка подключения Jira'
+  if (note.kind === 'workspace.invite') return 'Приглашение в workspace'
+  return server || getNotificationKindLabel(note.kind)
+}
+
 const asId = (value: unknown) => (typeof value === 'string' && value ? value : '')
 
 export const notificationLink = (note: Pick<AppNotification, 'kind' | 'payload'>): string => {

@@ -8,7 +8,7 @@
         <div class="import-job__header">
           <div>
             <h1>{{ getImportLabel(job.kind) }}</h1>
-            <p>{{ getStageLabel(job.stage) }} · {{ formatSourceDateTime(job.created_at) }}</p>
+            <p>{{ describeJobStage(job.status, job.stage, job.kind) }} · {{ formatSourceDateTime(job.created_at) }}</p>
             <p v-if="job.source_job_id">
               Повтор запуска
               <router-link :to="`/workspace/imports/${job.source_job_id}`">исходного прогона</router-link>
@@ -114,7 +114,7 @@
         <DiscussionPanel :comments="discussion" :can-edit="canEdit" :error="discussionError" @send="sendDiscussion" />
         <section aria-labelledby="rows-title">
           <h2 id="rows-title">Строки источника</h2>
-          <p v-if="rows.length === 0">Строки ещё не сопоставлены.</p>
+          <p v-if="rows.length === 0">{{ sourceRowsEmptyMessage(job.status, plan.length) }}</p>
           <div v-else class="table-scroll">
             <v-table aria-label="Строки предпросмотра">
               <thead>
@@ -157,7 +157,7 @@ import { useDiscussion } from '@/composables/useCollaboration'
 import { useImports } from '@/composables/useImports'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
-import { IMPORT_POLL_MS, buildPlanTree, filterErrors, flattenPlan, getImportLabel, getStageLabel, isJobActive } from '@/models/imports'
+import { IMPORT_POLL_MS, buildPlanTree, describeJobStage, filterErrors, flattenPlan, getImportLabel, isJobActive, sourceRowsEmptyMessage } from '@/models/imports'
 import { formatSourceDateTime } from '@/models/sources'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { PublishStrategy } from '@/types'
