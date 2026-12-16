@@ -20,7 +20,7 @@
             <v-btn v-if="canEdit" color="primary" class="text-none" :loading="restarting" @click="restart">Перезапустить dry-run</v-btn>
           </div>
         </div>
-        <p v-if="job.error_message" class="import-job__error" role="alert">{{ job.error_message }}</p>
+        <p v-if="job.error_message" class="import-job__error" role="alert" :title="backendMessageTooltip(job.error_message)">{{ localizeBackendMessage(job.error_message) }}</p>
         <ImportProgressPanel
           :progress="progress"
           :fallback-errors="errors"
@@ -104,7 +104,7 @@
                 <tr v-for="item in visibleErrors" :key="item.id">
                   <td>{{ item.row_index ?? '—' }}</td>
                   <td>{{ item.field || item.code }}</td>
-                  <td>{{ item.message }}</td>
+                  <td :title="backendMessageTooltip(item.message)">{{ localizeBackendMessage(item.message) }}</td>
                 </tr>
               </tbody>
             </v-table>
@@ -158,6 +158,7 @@ import { useImports } from '@/composables/useImports'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { IMPORT_POLL_MS, buildPlanTree, describeJobStage, filterErrors, flattenPlan, getImportLabel, isJobActive, sourceRowsEmptyMessage } from '@/models/imports'
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
 import { formatSourceDateTime } from '@/models/sources'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { PublishStrategy } from '@/types'

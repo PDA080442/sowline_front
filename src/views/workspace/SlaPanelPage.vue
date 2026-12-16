@@ -52,7 +52,7 @@
             </thead>
             <tbody>
               <tr v-for="item in report.top_errors" :key="item.message">
-                <td>{{ item.message }}</td>
+                <td :title="backendMessageTooltip(item.message)">{{ localizeBackendMessage(item.message) }}</td>
                 <td>{{ item.count }}</td>
               </tr>
             </tbody>
@@ -139,6 +139,7 @@ import ImportsSkeleton from '@/components/imports/ImportsSkeleton.vue'
 import { useOps } from '@/composables/useOps'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
 import { SLA_WINDOW_DEFAULT, clampWindowDays, formatDuration, formatSuccessRate } from '@/models/sla'
 import { useWorkspaceStore } from '@/stores/workspace'
 const workspaceStore = useWorkspaceStore()

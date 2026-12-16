@@ -25,7 +25,7 @@
           <div>
             <strong>{{ notificationTitle(note) }}</strong>
             <span class="notes-page__kind">{{ getNotificationKindLabel(note.kind) }}</span>
-            <p>{{ note.body }}</p>
+            <p>{{ notificationBody(note) }}</p>
             <router-link v-if="linkFor(note)" :to="linkFor(note)!">Открыть</router-link>
           </div>
           <v-btn variant="text" class="text-none" @click="markRead(note.id)">Прочитано</v-btn>
@@ -44,7 +44,7 @@ import { useNotifications } from '@/composables/useNotifications'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { getImportLabel, getStageLabel, isJobActive } from '@/models/imports'
-import { getNotificationKindLabel, notificationLink, notificationTitle } from '@/models/notifications'
+import { getNotificationKindLabel, notificationBody, notificationLink, notificationTitle } from '@/models/notifications'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { AppNotification, ImportJob } from '@/types'
 

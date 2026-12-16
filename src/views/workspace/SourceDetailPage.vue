@@ -56,7 +56,7 @@
         </div>
 
         <p v-if="current.error_message" class="source-detail__error" role="alert">
-          {{ current.error_message }}
+          <span :title="backendMessageTooltip(current.error_message)">{{ localizeBackendMessage(current.error_message) }}</span>
         </p>
 
         <section v-if="fileDetail" class="source-detail__facts" aria-label="Параметры файла">
@@ -208,6 +208,7 @@ import SourceWarnings from '@/components/sources/SourceWarnings.vue'
 import { useSources } from '@/composables/useSources'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
 import {
   CSV_DELIMITER_OPTIONS,
   SOURCE_ENCODING_OPTIONS,

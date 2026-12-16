@@ -75,6 +75,54 @@ export const notificationTitle = (note: Pick<AppNotification, 'kind' | 'title' |
   return server || getNotificationKindLabel(note.kind)
 }
 
+const STATUS_BODY: Record<string, string> = {
+  succeeded: 'успешно',
+  failed: 'с ошибкой',
+  partial: 'частично',
+  cancelled: 'после отмены',
+}
+
+const payloadText = (payload: Record<string, unknown> | undefined, key: string) =>
+  typeof payload?.[key] === 'string' ? payload[key] : ''
+
+const ROLE_RU: Record<string, string> = {
+  owner: 'владельца',
+  admin: 'администратора',
+  editor: 'редактора',
+  viewer: 'наблюдателя',
+}
+
+/** Russian body from the notice kind. The server body is only the fallback. */
+export const notificationBody = (note: Pick<AppNotification, 'kind' | 'title' | 'body' | 'payload'>) => {
+  const status = payloadStatus(note.payload)
+  const how = STATUS_BODY[status]
+  const serverTitle = note.title ?? ''
+  const failed = status === 'failed' || /fail/i.test(serverTitle)
+
+  if (note.kind === 'import_job.dry_run.finished') {
+    return how ? `Предпросмотр завершился ${how}.` : 'Предпросмотр завершён.'
+  }
+  if (note.kind === 'import_job.finished') {
+    return failed ? 'Публикация завершилась с ошибкой.' : how ? `Публикация завершилась ${how}.` : 'Публикация завершена.'
+  }
+  if (note.kind === 'critical.failure') {
+    if (/dry/i.test(serverTitle)) return 'Прогон предпросмотра завершился с ошибкой.'
+    if (/publish/i.test(serverTitle)) return 'Публикация завершилась с ошибкой.'
+    return 'Произошёл критический сбой.'
+  }
+  if (note.kind === 'jira_connection.failed') {
+    return 'Не удалось связаться с подключением Jira.'
+  }
+  if (note.kind === 'workspace.invite') {
+    const workspace = payloadText(note.payload, 'workspace_name')
+    const role = ROLE_RU[payloadText(note.payload, 'role')] ?? ''
+    const where = workspace ? ` «${workspace}»` : ''
+    const asRole = role ? ` с ролью ${role}` : ''
+    return `Вас пригласили в workspace${where}${asRole}.`
+  }
+  return note.body?.trim() || ''
+}
+
 const asId = (value: unknown) => (typeof value === 'string' && value ? value : '')
 
 export const notificationLink = (note: Pick<AppNotification, 'kind' | 'payload'>): string => {

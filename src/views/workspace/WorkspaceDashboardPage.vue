@@ -184,7 +184,8 @@
                 :key="error.id"
                 type="button"
                 class="workspace-dashboard__error-item"
-                :aria-label="`Ошибка ${error.file}: ${error.message}`"
+                :aria-label="`Ошибка ${error.file}: ${localizeBackendMessage(error.message)}`"
+                :title="backendMessageTooltip(error.message)"
                 @click="openImport(error.id)"
               >
                 <v-icon
@@ -195,7 +196,7 @@
                 />
                 <span class="workspace-dashboard__error-content">
                   <span class="workspace-dashboard__error-file">{{ error.file }}</span>
-                  <span class="workspace-dashboard__error-message">{{ error.message }}</span>
+                  <span class="workspace-dashboard__error-message">{{ localizeBackendMessage(error.message) }}</span>
                 </span>
                 <span class="workspace-dashboard__error-meta">
                   <span class="workspace-dashboard__error-date">{{ error.date }}</span>
@@ -225,6 +226,7 @@ import InviteMemberDialog from '@/components/workspace/InviteMemberDialog.vue'
 import { useWorkspace } from '@/composables/useWorkspace'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { identityFromEmail } from '@/models/identity'
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()

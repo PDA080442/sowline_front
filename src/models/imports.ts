@@ -40,14 +40,21 @@ export const getStageLabel = (stage: string) => STAGE_LABELS[stage] ?? stage
 
 export const isJobActive = (status: string) => status === 'queued' || status === 'running'
 
-/** Header line for a job. A failed run names the stage it stopped on instead of looking queued or done. */
+const FAILED_STAGE: Record<string, string> = {
+  load: 'Ошибка на этапе чтения снимка',
+  map: 'Ошибка на этапе сопоставления',
+  validate: 'Ошибка на этапе проверки',
+  plan: 'Ошибка на этапе плана',
+  publish: 'Ошибка на этапе публикации',
+}
+
+/** A failed job never uses queue wording. Queued or done means it failed as that job type. */
 export const describeJobStage = (status: string, stage: string, kind = '') => {
   if (status === 'failed') {
-    if (stage === 'done' || !stage) {
-      return kind === 'publish' ? 'Ошибка публикации' : kind === 'dry_run' ? 'Ошибка предпросмотра' : 'Ошибка'
-    }
-    if (stage === 'queued') return 'Ошибка в очереди'
-    return `Ошибка · ${getStageLabel(stage)}`
+    if (stage && FAILED_STAGE[stage]) return FAILED_STAGE[stage]
+    if (kind === 'publish') return 'Ошибка публикации'
+    if (kind === 'dry_run') return 'Ошибка предпросмотра'
+    return 'Ошибка'
   }
   if (status === 'cancelled') return `Отменено · ${getStageLabel(stage || 'queued')}`
   return getStageLabel(stage)

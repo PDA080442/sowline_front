@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { auditActionLabel, auditEntityLink, auditEntityName, shortId } from '@/models/audit'
+import { backendMessageTooltip, localizeBackendMessage } from '@/models/messages'
+import { columnCountLabel, rowCountLabel, sheetCountLabel } from '@/models/russian'
 import { buildDashboardFromJobs } from '@/models/dashboard'
 import { identityFromEmail } from '@/models/identity'
 import { describeJobStage, displayProgressPercent, sourceRowsEmptyMessage } from '@/models/imports'
-import { notificationTitle } from '@/models/notifications'
+import { notificationBody, notificationTitle } from '@/models/notifications'
 import { formatWeekdays } from '@/models/schedule'
 
 describe('dashboard jobs', () => {
@@ -49,9 +51,10 @@ describe('identity', () => {
 
 describe('failed job presentation', () => {
   it('names the stage a failed job stopped on and does not draw a full bar', () => {
-    expect(describeJobStage('failed', 'queued', 'publish')).toBe('Ошибка в очереди')
-    expect(describeJobStage('failed', 'publish', 'publish')).toBe('Ошибка · Публикация')
-    expect(describeJobStage('failed', 'done', 'publish')).toBe('Ошибка публикации')
+    expect(describeJobStage('failed', 'queued', 'publish')).toBe('Ошибка публикации')
+    expect(describeJobStage('failed', 'publish', 'publish')).toBe('Ошибка на этапе публикации')
+    expect(describeJobStage('failed', 'done', 'dry_run')).toBe('Ошибка предпросмотра')
+    expect(describeJobStage('failed', 'queued', '')).toBe('Ошибка')
     expect(displayProgressPercent('failed', 0, 0, 100)).toBe(0)
     expect(displayProgressPercent('succeeded', 2, 4, 0)).toBe(50)
     expect(sourceRowsEmptyMessage('failed', 0)).toContain('ошибкой')
@@ -61,7 +64,8 @@ describe('failed job presentation', () => {
 
 describe('audit and notices', () => {
   it('labels audit actions and links entities', () => {
-    expect(auditActionLabel('import_template.create')).toBe('Создание шаблона')
+    expect(auditActionLabel('import_template.version.publish')).toBe('Публикация версии шаблона')
+    expect(auditActionLabel('import_template.rules.replace')).toBe('Замена правил шаблона')
     expect(auditActionLabel('custom.action')).toBe('custom.action')
     expect(auditEntityLink('import_job', 'job-1')).toBe('/workspace/imports/job-1')
     expect(auditEntityName('import_template', 'tpl-1', {}, { 'tpl-1': 'Backlog' })).toBe('Backlog')
@@ -86,6 +90,43 @@ describe('audit and notices', () => {
     expect(notificationTitle({ kind: 'custom.note', title: 'Server title', payload: {} })).toBe(
       'Server title',
     )
+    expect(
+      notificationBody({
+        kind: 'critical.failure',
+        title: 'Import publish failed',
+        body: 'Import job failed.',
+        payload: {},
+      }),
+    ).toBe('Публикация завершилась с ошибкой.')
+    expect(
+      notificationBody({
+        kind: 'import_job.dry_run.finished',
+        title: 'Dry-run succeeded',
+        body: 'Dry-run finished with status succeeded.',
+        payload: { status: 'succeeded' },
+      }),
+    ).toBe('Предпросмотр завершился успешно.')
+    expect(notificationBody({ kind: 'custom.note', title: '', body: 'Server body', payload: {} })).toBe(
+      'Server body',
+    )
+  })
+
+  it('translates known backend errors and keeps the original as a tooltip', () => {
+    expect(localizeBackendMessage('Jira request failed.')).toBe('Запрос к Jira не выполнен.')
+    expect(backendMessageTooltip('Jira request failed.')).toBe('Jira request failed.')
+    expect(localizeBackendMessage('Something new')).toBe('Something new')
+    expect(backendMessageTooltip('Something new')).toBeUndefined()
+  })
+})
+
+describe('russian counts', () => {
+  it('pluralizes sheets, rows, and columns', () => {
+    expect(sheetCountLabel(1)).toBe('1 лист')
+    expect(sheetCountLabel(2)).toBe('2 листа')
+    expect(sheetCountLabel(5)).toBe('5 листов')
+    expect(sheetCountLabel(11)).toBe('11 листов')
+    expect(rowCountLabel(1)).toBe('1 строка')
+    expect(columnCountLabel(21)).toBe('21 колонка')
   })
 })
 
