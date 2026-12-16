@@ -1,7 +1,7 @@
 /* Skip link — visible on keyboard focus */
 .skip-to-content {
   position: fixed;
-  top: 12px;
+  top: max(12px, env(safe-area-inset-top));
   left: 12px;
   z-index: 10000;
   padding: 10px 16px;
@@ -11,12 +11,23 @@
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
-  transform: translateY(-200%);
-  transition: transform 0.15s ease;
+  transform: translateY(calc(-100% - 24px - env(safe-area-inset-top)));
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-.skip-to-content:focus {
-  transform: translateY(0);
+.skip-to-content:focus,
+.skip-to-content:focus-visible {
+  width: auto;
+  height: auto;
+  clip: auto;
+  clip-path: none;
+  overflow: visible;
+  transform: none;
   outline: none;
 }
 
@@ -62,6 +73,26 @@ a.auth-link--primary:focus-visible {
   outline-offset: 2px;
 }
 
+/* Published templates disable inputs. Keep the text readable instead of fading it. */
+.template-builder .v-input--disabled {
+  opacity: 1;
+}
+
+.template-builder .v-input--disabled .v-field {
+  opacity: 1;
+  background: #f5f5f4;
+}
+
+.template-builder .v-input--disabled .v-field__input,
+.template-builder .v-input--disabled .v-label,
+.template-builder .v-input--disabled .v-select__selection-text,
+.template-builder .v-input--disabled input,
+.template-builder .v-input--disabled textarea {
+  color: #44403c !important;
+  -webkit-text-fill-color: #44403c !important;
+  opacity: 1 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -81,16 +112,23 @@ a.auth-link--primary:focus-visible {
 /* Responsive table scroll */
 .table-scroll {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
+.table-scroll table,
+.table-scroll .v-table__wrapper > table {
+  min-width: 640px;
+}
+
+.table-scroll th,
+.table-scroll td {
+  white-space: nowrap;
+}
+
 /* Mobile dialogs and layout (320px+) */
 @media (max-width: 480px) {
-  .skip-to-content {
-    top: 60px;
-    left: 8px;
-  }
 
   .v-overlay__content.workspace-dialog,
   .v-overlay__content:has(.workspace-create-dialog),
