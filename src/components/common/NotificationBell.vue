@@ -3,6 +3,7 @@
     icon
     variant="text"
     class="notification-bell"
+    :class="{ 'notification-bell--inline': inline }"
     aria-label="Уведомления"
     to="/notifications"
   >
@@ -17,6 +18,10 @@ import { onMounted } from 'vue'
 
 import { useNotifications } from '@/composables/useNotifications'
 
+defineProps<{
+  inline?: boolean
+}>()
+
 const { unreadCount, startPolling } = useNotifications()
 
 onMounted(startPolling)
@@ -28,5 +33,9 @@ onMounted(startPolling)
   top: 12px;
   right: 16px;
   z-index: 5;
+}
+
+.notification-bell--inline {
+  position: static;
 }
 </style>
