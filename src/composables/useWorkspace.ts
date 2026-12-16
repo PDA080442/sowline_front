@@ -1,9 +1,9 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { useWorkspaceApi } from '@/composables/Requests'
+import { useImportsApi, useWorkspaceApi } from '@/composables/Requests'
 import { useAppNotify } from '@/composables/useAppNotify'
-import { buildEmptyDashboardData, type DashboardData } from '@/models/dashboard'
+import { buildDashboardFromJobs, type DashboardData } from '@/models/dashboard'
 import {
   mapApiMemberToView,
   mapApiWorkspaceToListItem,
@@ -51,17 +51,34 @@ export const useWorkspace = () => {
 
   const getCurrentUserId = () => authStore.profile?.id ?? null
 
-  const handleFetchWorkspaces = async () => {
-    resetState()
-    loading.value = true
+  const handleFetchWorkspaces = async (options: { silent?: boolean } = {}) => {
+    if (!options.silent) {
+      resetState()
+      loading.value = true
+    }
 
     try {
+      await authStore.ensureProfile()
+      const email = authStore.profile?.email?.toLowerCase() ?? ''
       const apiWorkspaces = await workspaceApi.list()
-      const mapped = apiWorkspaces.map((workspace) =>
-        mapApiWorkspaceToListItem(workspace, { currentUserId: getCurrentUserId() }),
+      const mapped = await Promise.all(
+        apiWorkspaces.map(async (workspace) => {
+          try {
+            const response = await workspaceApi.listMembers(workspace.id)
+            const member = response.members.find((item) => item.email?.toLowerCase() === email)
+            return mapApiWorkspaceToListItem(workspace, {
+              role: member?.role,
+              membersCount: response.members.length,
+            })
+          } catch {
+            return mapApiWorkspaceToListItem(workspace)
+          }
+        }),
       )
 
       workspaceStore.setWorkspaces(mapped)
+      const current = mapped.find((item) => item.id === workspaceStore.currentWorkspaceId)
+      if (current) workspaceStore.setCurrentRole(current.role)
 
       if (
         workspaceStore.currentWorkspaceId &&
@@ -80,7 +97,7 @@ export const useWorkspace = () => {
         },
       )
     } finally {
-      loading.value = false
+      if (!options.silent) loading.value = false
     }
   }
 
@@ -89,8 +106,20 @@ export const useWorkspace = () => {
     loading.value = true
 
     try {
+      if (workspaceStore.workspaces.length === 0) await handleFetchWorkspaces({ silent: true })
       const workspaceName = workspaceStore.selectedWorkspace?.name
-      dashboardData.value = buildEmptyDashboardData(workspaceName ?? undefined)
+      const workspaceId = workspaceStore.currentWorkspaceId
+      const jobs = workspaceId ? await useImportsApi().listJobs(workspaceId) : []
+      dashboardData.value = buildDashboardFromJobs(
+        workspaceName ?? undefined,
+        jobs.map((job) => ({
+          id: job.id,
+          kind: job.kind,
+          status: job.status,
+          created_at: job.created_at,
+          error_message: job.error_message,
+        })),
+      )
     } catch (err) {
       applyApiError(
         err,

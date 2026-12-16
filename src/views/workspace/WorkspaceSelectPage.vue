@@ -123,9 +123,14 @@ const filteredWorkspaces = computed(() => {
   return workspaceStore.workspaces.filter((ws) => ws.name.toLowerCase().includes(query))
 })
 
-const handleCardSelect = (workspaceId: string) => {
+const handleCardSelect = async (workspaceId: string) => {
+  const workspace = workspaceStore.workspaces.find((item) => item.id === workspaceId)
   selectedId.value = workspaceId
   workspaceStore.setCurrentWorkspace(workspaceId)
+  if (workspace) workspaceStore.setCurrentRole(workspace.role)
+  const redirect = route.query.redirect
+  const target = typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/'
+  await router.push(target)
 }
 
 const handleCardContextMenu = (workspace: WorkspaceListItem, event: MouseEvent) => {
