@@ -5,56 +5,50 @@
       <ImportsSkeleton v-if="detailLoading && !job" />
       <PageErrorState v-else-if="detailError" :description="detailError" @retry="load" />
       <template v-else-if="job">
-        <div class="import-job__header">
-          <div>
-            <h1>{{ getImportLabel(job.kind) }}</h1>
-            <p>{{ describeJobStage(job.status, job.stage, job.kind) }} · {{ formatSourceDateTime(job.created_at) }}</p>
-            <p v-if="job.source_job_id">
-              Повтор запуска
-              <router-link :to="`/workspace/imports/${job.source_job_id}`">исходного прогона</router-link>
-            </p>
+        <div class="import-job__sticky">
+          <div class="import-job__header">
+            <div>
+              <h1>{{ getImportLabel(job.kind) }}</h1>
+              <p>{{ describeJobStage(job.status, job.stage, job.kind) }} · {{ formatSourceDateTime(job.created_at) }}</p>
+              <p v-if="job.source_job_id">
+                Повтор запуска
+                <router-link :to="`/workspace/imports/${job.source_job_id}`">исходного прогона</router-link>
+              </p>
+            </div>
+            <div class="import-job__actions">
+              <ImportStatusBadge :status="job.status" />
+              <v-btn v-if="job.template_id" variant="outlined" class="text-none" :to="`/workspace/templates/${job.template_id}`">Исправить шаблон</v-btn>
+              <v-btn v-if="canEdit" color="primary" class="text-none" :loading="restarting" @click="restart">Перезапустить dry-run</v-btn>
+            </div>
           </div>
-          <div class="import-job__actions">
-            <ImportStatusBadge :status="job.status" />
-            <v-btn v-if="job.template_id" variant="outlined" class="text-none" :to="`/workspace/templates/${job.template_id}`">Исправить шаблон</v-btn>
-            <v-btn v-if="canEdit" color="primary" class="text-none" :loading="restarting" @click="restart">Перезапустить dry-run</v-btn>
+          <p v-if="job.error_message" class="import-job__error" role="alert" :title="backendMessageTooltip(job.error_message)">{{ localizeBackendMessage(job.error_message) }}</p>
+          <div class="import-job__summary">
+            <article><span>План</span><strong>{{ plan.length }}</strong></article>
+            <article><span>Ошибки</span><strong>{{ errorCount }}</strong></article>
+            <article><span>Дубли</span><strong>{{ duplicates?.duplicate_count ?? 0 }}</strong></article>
+            <article><span>Строки</span><strong>{{ rows.length }}</strong></article>
           </div>
+          <ImportProgressPanel
+            :progress="progress"
+            :fallback-errors="errors"
+            :current-stage="job.stage"
+            :job-current="job.progress_current"
+            :job-total="job.progress_total"
+            :job-status="job.status"
+            :can-edit="canEdit"
+            :cancelling="cancelling"
+            @cancel="cancel"
+          />
         </div>
-        <p v-if="job.error_message" class="import-job__error" role="alert" :title="backendMessageTooltip(job.error_message)">{{ localizeBackendMessage(job.error_message) }}</p>
-        <ImportProgressPanel
-          :progress="progress"
-          :fallback-errors="errors"
-          :current-stage="job.stage"
-          :job-current="job.progress_current"
-          :job-total="job.progress_total"
-          :job-status="job.status"
-          :can-edit="canEdit"
-          :cancelling="cancelling"
-          @cancel="cancel"
-        />
-        <ImportDiffPanel :diff="diff" :loading="diffLoading" @load="loadDiff" />
-        <ImportPublishPanel
-          :plan="plan"
-          :can-edit="canEdit"
-          :can-publish="job.kind === 'dry_run' && !isJobActive(job.status)"
-          :publishing="publishing"
-          :rerunning="rerunning"
-          :jira-base-url="jiraBaseUrl"
-          :sandbox="job.sandbox_project_key"
-          @publish="publish"
-          @rerun-failed="rerunFailed"
-        />
-        <section v-if="duplicates" aria-labelledby="duplicates-title">
-          <h2 id="duplicates-title">Возможные дубли</h2>
-          <p v-if="duplicates.duplicate_count === 0">Похожих задач в Jira не найдено.</p>
-          <ul v-else>
-            <li v-for="item in duplicates.items" :key="item.plan_item_id">
-              {{ item.summary || item.local_key }}:
-              {{ item.matches.map((match) => match.key).join(', ') }}
-            </li>
-          </ul>
-        </section>
-
+        <v-tabs v-model="tab" color="primary" class="import-job__tabs">
+          <v-tab value="plan" class="text-none">План</v-tab>
+          <v-tab value="diff" class="text-none">Diff и стоимость</v-tab>
+          <v-tab value="errors" class="text-none">Ошибки и предупреждения</v-tab>
+          <v-tab value="discussion" class="text-none">Обсуждение</v-tab>
+          <v-tab value="rows" class="text-none">Строки источника</v-tab>
+        </v-tabs>
+        <v-tabs-window v-model="tab">
+          <v-tabs-window-item value="plan">
         <section aria-labelledby="plan-title">
           <h2 id="plan-title">Будущий backlog</h2>
           <div v-if="canEdit && failedIds.length" class="import-job__actions">
@@ -80,7 +74,22 @@
             </li>
           </ul>
         </section>
-
+          </v-tabs-window-item>
+          <v-tabs-window-item value="diff">
+            <ImportDiffPanel :diff="diff" :loading="diffLoading" @load="loadDiff" />
+            <ImportPublishPanel
+              :plan="plan"
+              :can-edit="canEdit"
+              :can-publish="job.kind === 'dry_run' && !isJobActive(job.status)"
+              :publishing="publishing"
+              :rerunning="rerunning"
+              :jira-base-url="jiraBaseUrl"
+              :sandbox="job.sandbox_project_key"
+              @publish="publish"
+              @rerun-failed="rerunFailed"
+            />
+          </v-tabs-window-item>
+          <v-tabs-window-item value="errors">
         <section aria-labelledby="errors-title">
           <div class="import-job__header">
             <h2 id="errors-title">Ошибки и предупреждения</h2>
@@ -110,8 +119,21 @@
             </v-table>
           </div>
         </section>
-
-        <DiscussionPanel :comments="discussion" :can-edit="canEdit" :error="discussionError" @send="sendDiscussion" />
+            <section v-if="duplicates" aria-labelledby="duplicates-title">
+              <h2 id="duplicates-title">Возможные дубли</h2>
+              <p v-if="duplicates.duplicate_count === 0">Похожих задач в Jira не найдено.</p>
+              <ul v-else>
+                <li v-for="item in duplicates.items" :key="item.plan_item_id">
+                  {{ item.summary || item.local_key }}:
+                  {{ item.matches.map((match) => match.key).join(', ') }}
+                </li>
+              </ul>
+            </section>
+          </v-tabs-window-item>
+          <v-tabs-window-item value="discussion">
+            <DiscussionPanel :comments="discussion" :can-edit="canEdit" :error="discussionError" @send="sendDiscussion" />
+          </v-tabs-window-item>
+          <v-tabs-window-item value="rows">
         <section aria-labelledby="rows-title">
           <h2 id="rows-title">Строки источника</h2>
           <p v-if="rows.length === 0">{{ sourceRowsEmptyMessage(job.status, plan.length) }}</p>
@@ -136,6 +158,8 @@
             </v-table>
           </div>
         </section>
+          </v-tabs-window-item>
+        </v-tabs-window>
       </template>
     </div>
   </AppLayout>
@@ -171,6 +195,8 @@ const jiraApi = useJiraApi()
 const templatesApi = useTemplatesApi()
 const { job, rows, plan, errors, progress, detailLoading, detailError, handleFetchJob, handleCreateDryRun, handlePublish, handleRerun, handleFetchProgress, handleCancel, handleFetchDiff, diff, duplicates, handleFetchDuplicates } = useImports()
 const severity = ref('')
+const tab = ref('plan')
+const errorCount = computed(() => errors.value.filter((item) => item.severity === 'error').length)
 const restarting = ref(false)
 const publishing = ref(false)
 const rerunning = ref(false)
@@ -298,7 +324,12 @@ onUnmounted(stop)
 </script>
 
 <style scoped>
-.import-job h1, .import-job h2 { margin: 16px 0 8px; color: #1c1917; }
+.import-job__sticky { position: sticky; top: 0; z-index: 3; padding-bottom: 8px; background: var(--sl-bg); }
+.import-job__summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.import-job__summary article { padding: 10px 12px; border: 1px solid var(--sl-border); border-radius: 12px; background: var(--sl-surface); }
+.import-job__summary span { display: block; color: var(--sl-muted); font-size: 0.75rem; }
+.import-job__summary strong { font-size: 1.25rem; color: var(--sl-text); }
+.import-job h1, .import-job h2 { margin: 16px 0 8px; color: var(--sl-text); }
 .import-job p, .import-job__muted { color: #78716c; }
 .import-job__header, .import-job__actions { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
 .import-job__error { padding: 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; }

@@ -30,6 +30,7 @@ describe('dashboard jobs', () => {
 
     expect(data.welcomeSubtitle).toBe('Sowline Demo · 1 импорт за месяц')
     expect(data.stats[0]?.value).toBe('2')
+    expect(data.stats.find((stat) => stat.label === 'Доля успеха')?.value).toBe('50%')
     expect(data.recentImports[0]?.id).toBe('job-1')
     expect(data.recentImports[0]?.name).toContain('Backlog')
     expect(data.recentErrors).toHaveLength(1)

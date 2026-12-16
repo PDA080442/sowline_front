@@ -365,37 +365,32 @@ watch(
 
 .workspace-dashboard__stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
   margin-bottom: 20px;
+}
+
+@media (max-width: 1100px) {
+  .workspace-dashboard__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .workspace-dashboard__stats {
+    grid-template-columns: 1fr;
+  }
 }
 
 .workspace-dashboard__stat-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px;
-  border: 1px solid #e7e5e4;
-  border-left-width: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--sl-border);
   border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
-}
-
-.workspace-dashboard__stat-card--total {
-  border-left-color: #16a34a;
-}
-
-.workspace-dashboard__stat-card--success {
-  border-left-color: #f97316;
-}
-
-.workspace-dashboard__stat-card--error {
-  border-left-color: #3b82f6;
-}
-
-.workspace-dashboard__stat-card--progress {
-  border-left-color: #78716c;
+  background: var(--sl-surface);
+  box-shadow: var(--sl-shadow);
 }
 
 .workspace-dashboard__stat-content {
